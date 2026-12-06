@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.2">
+  <link rel="preload" href="/css/main.css" as="style">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/Laughing_man-32x30.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/Laughing_man-16x15.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/themes/blue/pace-theme-minimal.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/pace.min.js" integrity="sha256-gqd7YTjg/BtfqWSwsJOvndl0Bxc8gFImLEkXQT8+qj0=" crossorigin="anonymous" defer></script>
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"shukangzhang.com","root":"/","images":"/images","scheme":"Muse","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"a11y-dark","dark":"stackoverflow-light"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":true,"height":500},"language":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Suche...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="记录我在 N5 Air 上换 APT 和 Docker 源、用官方 Compose 跑起 Immich 4.0 RC，以及用四张测试照片排查外部库监控的过程。iCloud 和 Google Photos 下一步怎么接，也一起记下来。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测">
+<meta property="og:url" content="https://shukangzhang.com/immich-docker-deployment.html">
+<meta property="og:site_name" content="Shukang&#39;s Blog">
+<meta property="og:description" content="记录我在 N5 Air 上换 APT 和 Docker 源、用官方 Compose 跑起 Immich 4.0 RC，以及用四张测试照片排查外部库监控的过程。iCloud 和 Google Photos 下一步怎么接，也一起记下来。">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/01-compose-pull.webp">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/02-compose-up.webp">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/03-immich-welcome.webp">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/04-create-libraries.webp">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/05-manual-scan.webp">
+<meta property="og:image" content="https://shukangzhang.com/immich-docker-deployment/06-delete-check.webp">
+<meta property="article:published_time" content="2026-12-06T05:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-06T05:06:02.000Z">
+<meta property="article:author" content="Shukang Zhang">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Immich">
+<meta property="article:tag" content="NAS">
+<meta property="article:tag" content="Vim">
+<meta property="article:tag" content="fnOS">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://shukangzhang.com/immich-docker-deployment/01-compose-pull.webp">
+
+
+<link rel="canonical" href="https://shukangzhang.com/immich-docker-deployment.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"en","comments":true,"permalink":"https://shukangzhang.com/immich-docker-deployment.html","path":"immich-docker-deployment.html","title":"fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测 | Shukang's Blog</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/next-theme-pjax/0.6.0/pjax.min.js" integrity="sha256-vxLn1tSKWD4dqbMRyv940UYw4sXgMtYcK6reefzZrao=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/7.2.1/pangu.umd.js" integrity="sha256-kRsxecBnwG6mULFPe2E6UKnNm8XfDOuDwCOprjLZuX8=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script><script src="/js/bookmark.js" defer></script><script src="/js/pjax.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+<script class="next-config" data-name="chatra" type="application/json">{"enable":true,"async":true,"id":"thcbxx6CMDJqgAqRf"}</script>
+<script src="/js/third-party/chat/chatra.js" defer></script>
+<script async src="https://call.chatra.io/chatra.js"></script>
+
+  <script class="next-config" data-name="pdf" type="application/json">{"object_url":{"url":"https://cdnjs.cloudflare.com/ajax/libs/pdfobject/2.3.1/pdfobject.min.js","integrity":"sha256-jI72I8ZLVflVOisZIOaLvRew3tyvzeu6aZXFm7P7dEo="},"url":"/lib/pdf/web/viewer.html"}</script>
+  <script src="/js/third-party/tags/pdf.js" defer></script>
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+  <script src="/js/third-party/pace.js" defer></script>
+
+  <script src="/js/third-party/addtoany.js" defer></script>
+
+  
+
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","display_overflow":"scroll","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/4.1.3/tex-mml-chtml.js","integrity":"sha256-ihPtDDm7pTmSF9ViEsItlvsrBTsNkz0MOXMchzOwCQw="}}</script>
+<script src="/js/third-party/math/mathjax.js" defer></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quicklink/3.0.2/quicklink.umd.js" integrity="sha256-Qo2BTvlsBVXIr5fEHp8xlBpUmkbDINr5cQZeSfMTES8=" crossorigin="anonymous" defer></script>
+  <script class="next-config" data-name="quicklink" type="application/json">{"enable":true,"home":true,"archive":true,"delay":true,"timeout":3000,"priority":true,"url":"https://shukangzhang.com/immich-docker-deployment.html"}</script>
+  <script src="/js/third-party/quicklink.js" defer></script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="/custom_css_source.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="Search" role="button">
+      <i class="fa fa-search fa-fw fa-lg"></i>
+  </div>
+
+  <div class="site-meta">
+      <img class="custom-logo-image" src="/uploads/custom_logo_shukang.png" alt="Shukang's Blog">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Shukang's Blog</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="Toggle navigation bar" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Startseite</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>Über</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Schlagwörter<span class="badge">40</span></a></li><li class="menu-item menu-item-test"><a href="/test/" rel="section"><i class="fa fa-book fa-fw"></i>test</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Suche
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  
+  <template id="search-popup-template"><div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="Suche..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div></template>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85%E5%92%8C%E6%89%8B%E5%8A%A8-compose-%E6%80%8E%E4%B9%88%E9%80%89"><span class="nav-number">1.</span> <span class="nav-text">一键安装和手动 Compose
+怎么选</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9C%A8%E5%BE%B7%E5%9B%BD%E6%8A%8A-apt-%E5%92%8C-docker-%E9%95%9C%E5%83%8F%E8%BF%9E%E6%8E%A5%E5%88%86%E5%BC%80%E5%A4%84%E7%90%86"><span class="nav-number">2.</span> <span class="nav-text">在德国把 APT 和 Docker
+镜像连接分开处理</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%8B%E8%BD%BD%E5%90%8C%E4%B8%80%E5%8F%91%E5%B8%83%E6%A0%87%E7%AD%BE%E4%B8%8B%E7%9A%84%E4%B8%A4%E4%B8%AA%E6%96%87%E4%BB%B6"><span class="nav-number">3.</span> <span class="nav-text">下载同一发布标签下的两个文件</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%9C%A8-vim-%E9%87%8C%E7%94%A8%E8%BF%87%E7%9A%84%E6%93%8D%E4%BD%9C"><span class="nav-number">4.</span> <span class="nav-text">这次在 Vim 里用过的操作</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%A3%80%E6%9F%A5%E9%85%8D%E7%BD%AE%E6%8B%89%E5%8F%96%E9%95%9C%E5%83%8F%E5%88%9B%E5%BB%BA%E5%AE%B9%E5%99%A8"><span class="nav-number">5.</span> <span class="nav-text">检查配置、拉取镜像、创建容器</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#fnos-%E7%9A%84-000-%E6%9D%83%E9%99%90%E5%92%8C%E4%B8%89%E7%BB%84%E5%8F%AA%E8%AF%BB%E6%8C%82%E8%BD%BD"><span class="nav-number">6.</span> <span class="nav-text">fnOS 的 000
+权限和三组只读挂载</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E5%BC%A0%E6%B5%8B%E8%AF%95%E7%85%A7%E7%89%87%E6%80%8E%E4%B9%88%E6%8E%92%E6%9F%A5"><span class="nav-number">7.</span> <span class="nav-text">四张测试照片怎么排查</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#icloud-%E5%92%8C-google-photos-%E6%8E%A5%E4%B8%8B%E6%9D%A5%E6%80%8E%E4%B9%88%E6%8E%A5"><span class="nav-number">8.</span> <span class="nav-text">iCloud 和 Google Photos
+接下来怎么接</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Shukang Zhang"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Shukang Zhang</p>
+  <div class="site-description" itemprop="description">苟全性命于乱世</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">39</span>
+          <span class="site-state-item-name">Artikel</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">Kategorien</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">40</span>
+        <span class="site-state-item-name">schlagwörter</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="sidebar-button animated">
+    <button><i class="fa fa-comment"></i>
+      Chat
+    </button>
+  </div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/shukangzhang" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;shukangzhang" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="/zhangshukang1993@hotmail.com" title="E-Mail → zhangshukang1993@hotmail.com" rel="noopener me"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://orcid.org/0009-0006-2476-9131" title="ORCID → https:&#x2F;&#x2F;orcid.org&#x2F;0009-0006-2476-9131" rel="noopener me" target="_blank"><i class="fab fa-orcid fa-fw"></i>ORCID</a>
+      </span>
+  </div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+        <div class="back-to-top animated" role="button" aria-label="Back to top">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          Links
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://example.com/" title="https:&#x2F;&#x2F;example.com" rel="noopener" target="_blank">Title</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+        <div class="pjax">
+        </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://shukangzhang.com/immich-docker-deployment.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Shukang Zhang">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Shukang's Blog">
+      <meta itemprop="description" content="苟全性命于乱世">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测 | Shukang's Blog">
+      <meta itemprop="description" content="记录我在 N5 Air 上换 APT 和 Docker 源、用官方 Compose 跑起 Immich 4.0 RC，以及用四张测试照片排查外部库监控的过程。iCloud 和 Google Photos 下一步怎么接，也一起记下来。">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+      
+
+      <time title="Created: 2026-12-06 06:00:00 / Modified: 06:06:02" itemprop="dateCreated datePublished" datetime="2026-12-06T06:00:00+01:00">2026-12-06</time>
+    </span>
+
+  
+    <span class="post-meta-break"></span>
+    <span class="post-meta-item" title="Word count in article">
+      <span class="post-meta-item-icon">
+        <i class="far fa-file-lines"></i>
+      </span>
+      <span class="post-meta-item-text">Word count in article: </span>
+      <span>3.9k</span>
+    </span>
+    <span class="post-meta-item" title="Reading time">
+      <span class="post-meta-item-icon">
+        <i class="far fa-clock"></i>
+      </span>
+      <span class="post-meta-item-text">Reading time &asymp;</span>
+      <span>14 mins.</span>
+    </span>
+</div>
+
+            <div class="post-description">记录我在 N5 Air 上换 APT 和 Docker 源、用官方 Compose 跑起 Immich 4.0 RC，以及用四张测试照片排查外部库监控的过程。iCloud 和 Google Photos 下一步怎么接，也一起记下来。</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>我本来在飞牛应用商店里装了 Immich，点几下就能装好。当时商店包显示
+<code>3.3.3-2</code>，我想试上游刚发布的
+<code>v4.0.0-rc.0</code>，也想自己决定数据库和照片目录放在哪块盘上，于是在
+N5 Air 上改用官方 Docker Compose。四个容器最后都通过了健康检查，Web
+和手机端可以连到服务，三个外部库也挂好了。</p>
+<p>最有意思的一段是用四张测试照片查文件监控。前两张手动扫得出来，第三张在重启前复制进去，重启后仍没出现。等监控起来再复制第四张，日志立刻有了线索。顺着固定版本的源码往下看，就能解释这几次测试为什么不一样。</p>
+<span id="more"></span>
+<h2 id="一键安装和手动-compose-怎么选">一键安装和手动 Compose
+怎么选</h2>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>fnOS 应用商店</th>
+<th>官方 Docker Compose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安装</td>
+<td>在应用中心点安装，由打包方处理应用依赖和默认配置</td>
+<td>下载上游配置，用 SSH 和 Vim 设置版本、路径、密码和挂载</td>
+</tr>
+<tr>
+<td>版本</td>
+<td>跟随商店包，当时看到的是 <code>3.3.3-2</code></td>
+<td>按上游发布说明选版本，这次固定 <code>v4.0.0-rc.0</code></td>
+</tr>
+<tr>
+<td>数据位置</td>
+<td>先查打包方的目录和迁移说明</td>
+<td>Compose 配置、数据库、上传目录和外部库路径都可查</td>
+</tr>
+<tr>
+<td>维护</td>
+<td>安装和升级入口集中在应用中心</td>
+<td>自己看发布说明、保留配置、备份数据、确认镜像和容器状态</td>
+</tr>
+</tbody>
+</table>
+<p>商店包和手动 Compose 是同一个 Immich
+项目的两种交付方式。飞牛相册是另一个应用。这次没有做两款相册软件的完整功能对比。我更看重的是能用上游对应版本的代码解释外部库行为，也能保留在
+NAS 上独立浏览的照片目录。这里记录的是一次新建 Compose
+项目的部署，旧商店包卸载和既有数据迁移没有独立回执。有数据的旧实例应先核实备份及恢复方式，再处理卸载或端口冲突。RC
+转正式版也应按目标发布说明检查迁移条件，保留数据库、媒体和配置备份，再按说明更新和重建容器。
+<a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/releases/tag/v4.0.0-rc.0">Immich
+RC 发布说明</a></p>
+<h2 id="在德国把-apt-和-docker-镜像连接分开处理">在德国把 APT 和 Docker
+镜像连接分开处理</h2>
+<p>一开始 <code>docker version</code> 只有客户端输出，连不上
+<code>/var/run/docker.sock</code>。Docker
+服务可用后，客户端和服务端都报告 Engine <code>28.5.2</code>，Compose 为
+<code>v2.40.3</code>，<code>DockerRootDir</code> 是
+<code>/vol2/docker</code>，当时 <code>docker ps -a</code>
+没有列出容器。</p>
+<p><strong>APT 这层负责系统软件包。</strong> 通过 Vim 将
+<code>/etc/apt/sources.list</code> 里的中科大镜像改成 Debian
+官方地址。主源保留 <code>bookworm</code> 和
+<code>bookworm-updates</code>，安全更新使用
+<code>/debian-security</code>，当次注释掉
+<code>bookworm-backports</code>。下面是最后生效的二进制软件包条目。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">deb https://deb.debian.org/debian/ bookworm main contrib non-free non-free-firmware</span><br><span class="line">deb https://deb.debian.org/debian/ bookworm-updates main contrib non-free non-free-firmware</span><br><span class="line">deb https://deb.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware</span><br></pre></td></tr></tbody></table></figure>
+<p><code>/etc/apt/sources.list.d/docker.list</code> 同样换到 Docker 官方
+APT 仓库，沿用已有的架构和签名密钥设置。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable</span><br></pre></td></tr></tbody></table></figure>
+<p>保留 <code>/etc/apt/sources.list.d/trim_repo.list</code> 中的
+<code>repo.fnnas.com</code> 和飞牛签名密钥。<code>sudo apt update</code>
+回显了 Debian 官方站、Docker
+官方站和飞牛源，并完成索引刷新。本次没有执行 <code>apt upgrade</code> 或
+<code>apt full-upgrade</code>。<code>apt policy vim</code> 读回的是
+Bookworm 打包的 Vim <code>2:9.0.1378-2+deb12u2</code>，Vim 横幅上的 2022
+日期对应上游 9.0 基线，发行版补丁还要看包版本。 <a target="_blank" rel="noopener" href="https://www.debian.org/mirror/list">Debian 镜像说明</a> · <a target="_blank" rel="noopener" href="https://docs.docker.com/engine/install/debian/">Docker Debian
+安装文档</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> vim /etc/apt/sources.list</span><br><span class="line"><span class="built_in">sudo</span> vim /etc/apt/sources.list.d/docker.list</span><br><span class="line"><span class="built_in">sudo</span> apt update</span><br><span class="line">apt policy vim docker-ce docker-compose-plugin</span><br></pre></td></tr></tbody></table></figure>
+<p><strong>Docker daemon 这层负责从镜像仓库获取镜像。</strong> 我把
+<code>/etc/docker/daemon.json</code> 中的 <code>registry-mirrors</code>
+改成 <code>[]</code>，保留
+<code>data-root</code>、<code>live-restore</code>
+和日志轮转等配置。空数组让 Docker Hub
+镜像按默认路径获取。<code>ghcr.io</code> 是另一个 Registry，Immich 的
+GitHub Container Registry 镜像仍按镜像名直接访问。 <a target="_blank" rel="noopener" href="https://docs.docker.com/docker-hub/image-library/mirror/">Docker
+Hub 镜像代理说明</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> /etc/docker/daemon.json /etc/docker/daemon.json.bak</span><br><span class="line"><span class="built_in">sudo</span> vim /etc/docker/daemon.json</span><br><span class="line"><span class="built_in">sudo</span> dockerd --validate --config-file /etc/docker/daemon.json</span><br><span class="line"><span class="built_in">sudo</span> systemctl reload docker</span><br><span class="line"><span class="built_in">sudo</span> docker info --format <span class="string">'{{json .RegistryConfig.Mirrors}}'</span></span><br><span class="line"><span class="built_in">sudo</span> docker info --format <span class="string">'{{.DockerRootDir}}'</span></span><br></pre></td></tr></tbody></table></figure>
+<p><code>dockerd</code> 回显
+<code>configuration OK</code>，重新加载后两个查询分别返回
+<code>null</code> 和 <code>/vol2/docker</code>。这里的 <code>null</code>
+表示 daemon 没有报告已配置的镜像代理。</p>
+<h2 id="下载同一发布标签下的两个文件">下载同一发布标签下的两个文件</h2>
+<p>用 <code>mountpoint /vol1</code> 和 <code>mountpoint /vol2</code>
+确认两个卷都已挂载。我先在 <code>/vol1</code> 顶层建了数据目录，后来发现
+fnOS
+文件管理器展示的是对应用户的共享路径，单在卷顶层建目录不会自动出现在界面里。最终在共享目录里创建
+<code>ImmichData</code>，Windows 上映射成
+<code>Z:\ImmichData</code>。Compose 配置则留在
+<code>/vol2/compose/immich</code>，与 Docker Engine 内部目录
+<code>/vol2/docker</code> 分开。</p>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>本次使用的 NAS 路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker Engine 数据</td>
+<td><code>/vol2/docker</code></td>
+</tr>
+<tr>
+<td>Compose 项目</td>
+<td><code>/vol2/compose/immich</code></td>
+</tr>
+<tr>
+<td>PostgreSQL 数据</td>
+<td><code>/vol2/compose/immich/postgres</code></td>
+</tr>
+<tr>
+<td>Immich 自管媒体和派生文件</td>
+<td><code>/vol1/1000/SN7100 2TB/ImmichData</code></td>
+</tr>
+</tbody>
+</table>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">mkdir</span> -p /vol2/compose/immich</span><br><span class="line"><span class="built_in">sudo</span> wget -O /vol2/compose/immich/docker-compose.yml \</span><br><span class="line">  https://raw.githubusercontent.com/immich-app/immich/v4.0.0-rc.0/docker/docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> wget -O /vol2/compose/immich/.env \</span><br><span class="line">  https://raw.githubusercontent.com/immich-app/immich/v4.0.0-rc.0/docker/example.env</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 600 /vol2/compose/immich/.env</span><br><span class="line"><span class="built_in">sudo</span> vim /vol2/compose/immich/.env</span><br></pre></td></tr></tbody></table></figure>
+<p><code>mkdir -p</code> 会顺带创建缺失的父目录，<code>wget -O</code>
+明确指定保存路径，下载的是两个文本文件。<code>docker-compose.yml</code>
+定义服务、镜像、端口、网络和挂载。<code>.env</code> 给
+<code>${IMMICH_VERSION}</code>、<code>${UPLOAD_LOCATION}</code>
+等引用提供本机参数，官方文件里还用 <code>env_file</code>
+把所需设置传给容器。这里的 <code>DB_DATA_LOCATION=./postgres</code> 从
+Compose 项目目录解析。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/docker/docker-compose.yml">该版本的官方
+Compose 文件</a> · <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/docker/example.env">该版本的
+<code>.env</code> 示例</a></p>
+<figure class="highlight plaintext"><table><tbody><tr><td class="code"><pre><span class="line">UPLOAD_LOCATION="/vol1/1000/SN7100 2TB/ImmichData"</span><br><span class="line">DB_DATA_LOCATION=./postgres</span><br><span class="line">TZ=Europe/Berlin</span><br><span class="line">IMMICH_VERSION=v4.0.0-rc.0</span><br></pre></td></tr></tbody></table></figure>
+<p>带空格的路径保留引号。时区最初写成
+<code>Europa/Berlin</code>，编辑时改成标准时区标识符
+<code>Europe/Berlin</code>。数据库密码首次启动前用
+<code>openssl rand -hex 24</code> 生成一串随机值，填进 <code>.env</code>
+的 <code>DB_PASSWORD</code>。复查时只列出非密码字段，或者用
+<code>config -q</code> 验证，避免把展开后的 Compose 配置或完整
+<code>.env</code> 贴到聊天里。</p>
+<h2 id="这次在-vim-里用过的操作">这次在 Vim 里用过的操作</h2>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>按键或命令</th>
+<th>用法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/^deb</code>，然后 <code>Enter</code></td>
+<td>向后找行首是 <code>deb</code> 的位置，<code>n</code>
+跳到下一个匹配。搜索里的 <code>^</code> 是正则行首锚点，普通模式的
+<code>^</code> 会跳到本行第一个非空白字符</td>
+</tr>
+<tr>
+<td><code>:%s/dedian/debian/g</code></td>
+<td>修正 Debian 域名的拼写。<code>%</code> 指全文件，<code>s</code>
+是替换，<code>g</code> 是一行里的所有匹配</td>
+</tr>
+<tr>
+<td><code>:%s#mirrors\.ustc\.edu\.cn/docker-ce#download.docker.com#g</code></td>
+<td>用 <code>#</code> 分隔包含 <code>/</code>
+的待替换内容，这条写法也把旧域名的点按字面匹配</td>
+</tr>
+<tr>
+<td><code>i</code>、<code>cc</code>、<code>r</code></td>
+<td><code>i</code> 在光标前进入插入模式，<code>cc</code>
+用于改整行，<code>r</code> 后跟一个字符可直接改当前字符</td>
+</tr>
+<tr>
+<td><code>Esc</code>、<code>:wq</code>、<code>:q!</code></td>
+<td>回普通模式、保存退出、放弃本次缓冲区的改动并退出</td>
+</tr>
+</tbody>
+</table>
+<p>截图里同一行的两个 <code>0</code> 显示成不同颜色，只能看出 Vim
+在做语法高亮。配置是否有效，最终看 Compose 的解析结果和服务状态。</p>
+<h2 id="检查配置拉取镜像创建容器">检查配置、拉取镜像、创建容器</h2>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich config -q</span><br><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich config --images</span><br><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich pull</span><br><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich up -d</span><br><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich ps</span><br><span class="line"><span class="built_in">sudo</span> docker ps --format <span class="string">'table {{.Names}}\t{{.Status}}\t{{.Ports}}'</span></span><br></pre></td></tr></tbody></table></figure>
+<p><code>--project-directory</code> 指定项目目录，所以在 SSH 的
+<code>/</code> 下也可以直接执行。<code>config -q</code>
+成功时静默退出，<code>config --images</code>
+只列出解析后的镜像名。<code>pull</code> 拉取预构建镜像到本机，Immich
+Server、机器学习和 PostgreSQL 来自 <code>ghcr.io</code>，Valkey 来自
+<code>docker.io</code>。Server 和机器学习用 <code>v4.0.0-rc.0</code>
+标签，PostgreSQL 和 Valkey 还带 SHA-256 digest。到这里既没有克隆 GitHub
+仓库，也没有本地编译。 <a target="_blank" rel="noopener" href="https://docs.docker.com/reference/cli/docker/compose/pull/">Docker
+Compose <code>pull</code></a></p>
+<figure>
+<img src="/immich-docker-deployment/01-compose-pull.webp" alt="四项镜像均显示 Pulled">
+<figcaption aria-hidden="true">四项镜像均显示 Pulled</figcaption>
+</figure>
+<p><code>up -d</code>
+按配置创建网络、卷和容器，并让服务在后台运行。第一次 <code>ps</code>
+时部分容器还在做健康检查，大约一分钟后，<code>immich_server</code>、<code>immich_machine_learning</code>、<code>immich_postgres</code>
+和 <code>immich_redis</code> 全部回显 <code>healthy</code>。其中
+<code>immich_redis</code> 是 Compose 保留的容器名，实际使用 Valkey。 <a target="_blank" rel="noopener" href="https://docs.docker.com/reference/cli/docker/compose/up/">Docker
+Compose <code>up</code></a></p>
+<figure>
+<img src="/immich-docker-deployment/02-compose-up.webp" alt="首次 up 和 ps，部分健康检查仍在启动阶段">
+<figcaption aria-hidden="true">首次 up 和
+ps，部分健康检查仍在启动阶段</figcaption>
+</figure>
+<p>在内网打开 <code>http://NAS_IP:2283</code>
+完成管理员初始化。手机端最初报
+<code>Server not reachable</code>，补上地址里的 <code>http://</code>
+后连接成功。初始化时还讨论了自定义存储模板仅按年归档。上传模板适用于
+Immich
+自管媒体，外部库沿用现有目录。这次没有用实际上传验证模板最终生成的路径。
+<a target="_blank" rel="noopener" href="https://docs.immich.app/administration/storage-template/">Immich
+存储模板说明</a></p>
+<figure>
+<img src="/immich-docker-deployment/03-immich-welcome.webp" alt="Immich 首次启动的欢迎页">
+<figcaption aria-hidden="true"> Immich 首次启动的欢迎页</figcaption>
+</figure>
+<h2 id="fnos-的-000-权限和三组只读挂载">fnOS 的 <code>000</code>
+权限和三组只读挂载</h2>
+<p>回头改 Compose 文件时，Vim 提示文件不可读。<code>sudo ls -l</code>
+显示 <code>docker-compose.yml</code> 是 <code>root:root</code>、模式
+<code>000</code>，父目录也观察到了 <code>000</code>。为了定位，先读了
+root shell 的 <code>umask</code> 和基础权限。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">ls</span> -ld /vol2/compose/immich</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">ls</span> -l /vol2/compose/immich/docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> sh -c <span class="string">'umask'</span></span><br><span class="line"><span class="built_in">sudo</span> getfacl /vol2/compose/immich /vol2/compose/immich/docker-compose.yml</span><br></pre></td></tr></tbody></table></figure>
+<p><code>umask</code> 返回 <code>0022</code>，<code>getfacl</code>
+只显示
+<code>user::---</code>、<code>group::---</code>、<code>other::---</code>。这些输出确认了眼前的文件模式，没定位到
+fnOS 在哪一步设成 <code>000</code>。本次只给自己管理的单个 Compose
+文件增加属主读写权限，<code>u+rw</code> 作用在这个文件的
+<code>000</code> 上，等效于模式 <code>600</code>。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> u+rw /vol2/compose/immich/docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> /vol2/compose/immich/docker-compose.yml /vol2/compose/immich/docker-compose.yml.bak</span><br><span class="line"><span class="built_in">sudo</span> vim /vol2/compose/immich/docker-compose.yml</span><br></pre></td></tr></tbody></table></figure>
+<p>在 <code>services</code> 下找到
+<code>immich-server</code>，在它现有的 <code>volumes</code> 中保留
+<code>/data</code> 和
+<code>/etc/localtime</code>，加入以下三行。三个目录已在 NAS
+共享目录下建立。</p>
+<figure class="highlight yaml"><table><tbody><tr><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="string">"/vol1/1000/SN7100 2TB/iCloudPhotos:/external/icloud:ro"</span></span><br><span class="line"><span class="bullet">-</span> <span class="string">"/vol1/1000/SN7100 2TB/GooglePhotos:/external/google:ro"</span></span><br><span class="line"><span class="bullet">-</span> <span class="string">"/vol1/1000/SN7100 2TB/LocalPhotos:/external/local:ro"</span></span><br></pre></td></tr></tbody></table></figure>
+<p>每行依次是 NAS 上的绝对路径、容器里的路径和
+<code>ro</code>（只读）。宿主机和 SMB
+用户可以按自身权限维护原始目录。Immich
+看到的是容器路径，可以读取、索引这些照片，缩略图等派生数据写入它自己的存储。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich config -q</span><br><span class="line"><span class="built_in">sudo</span> docker compose --project-directory /vol2/compose/immich up -d</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">ls</span> -l /external</span><br><span class="line"><span class="built_in">sudo</span> docker inspect immich_server --format <span class="string">'{{range .Mounts}}{{println .Destination .RW}}{{end}}'</span></span><br></pre></td></tr></tbody></table></figure>
+<p>改了挂载后用 <code>up -d</code> 让 Compose
+应用新配置。<code>restart</code>
+适合重启既有容器，仍使用原容器的挂载。最后一条是另外可用的只读复查命令，三个
+<code>/external/…</code> 条目的 <code>.RW</code> 应为
+<code>false</code>。</p>
+<p>网页里从<strong>头像 → 管理 → 外部库</strong>进入库管理页，也可用
+<code>/admin/library-management</code>。这里创建独立的
+<code>iCloud Photos</code>、<code>Google Photos</code> 和
+<code>Local Photos</code>，为同一个账户选定所有者，分别填
+<code>/external/icloud</code>、<code>/external/google</code>、<code>/external/local</code>。同一个所有者可在一条时间轴里浏览三个目录的照片。管理里的<strong>设置
+→ 外部库</strong>是调整全局扫描和监控开关的另一处页面。 <a target="_blank" rel="noopener" href="https://docs.immich.app/guides/external-library/">Immich
+外部库指南</a></p>
+<figure>
+<img src="/immich-docker-deployment/04-create-libraries.webp" alt="刚创建的三个独立外部库，命名和导入路径随后设置">
+<figcaption aria-hidden="true">刚创建的三个独立外部库，命名和导入路径随后设置</figcaption>
+</figure>
+<h2 id="四张测试照片怎么排查">四张测试照片怎么排查</h2>
+<p>先从 Windows 通过 SMB 把两张 PNG 复制到
+<code>Z:\LocalPhotos</code>。容器内 <code>ls -lah</code>
+能看到文件，但网页当时还没有照片。手动扫描 <code>Local Photos</code>
+后两张都出现了，合计
+<code>634 KiB</code>。这样把挂载、测试文件读取和初始索引先验证了一遍。</p>
+<figure>
+<img src="/immich-docker-deployment/05-manual-scan.webp" alt="第一次手动扫描后 Local Photos 有两张照片">
+<figcaption aria-hidden="true">第一次手动扫描后 Local Photos
+有两张照片</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>测试</th>
+<th>实际观察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>复制第三张，等待自动出现</td>
+<td>页面仍显示两张，日志只见手动扫描，没有
+<code>Starting to watch library</code></td>
+</tr>
+<tr>
+<td>仅重启 <code>immich_server</code></td>
+<td>三个路径都出现
+<code>Starting to watch library</code>。启动前已存在的第三张仍未自动补入</td>
+</tr>
+<tr>
+<td>重启后复制第四张</td>
+<td>在没有手动触发扫描的这一步看到
+<code>Imported 1 file(s)</code>，第四张自动出现</td>
+</tr>
+<tr>
+<td>补扫第三张，并从 Windows 删除第四张测试副本</td>
+<td>最终 SMB 目录和 <code>Local Photos</code>
+各剩三张。截图同一时段可见扫描补入一张，<code>offlined 0</code>，默认日志没有单独记录
+unlink。最终状态一致，删除事件的独立日志证据有限</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="/immich-docker-deployment/06-delete-check.webp" alt="删除测试后的对照，Windows 与 Local Photos 均剩三项">
+<figcaption aria-hidden="true">删除测试后的对照，Windows 与 Local Photos
+均剩三项</figcaption>
+</figure>
+<p>截图中的登录名、NAS
+私有地址和测试文件名已遮盖，最后一张裁去了带会话标识的终端区域。上表的补扫信息来自裁剪前的原图日志。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">ls</span> -lah /external/local</span><br><span class="line"><span class="built_in">sudo</span> sysctl fs.inotify.max_user_watches fs.inotify.max_user_instances</span><br><span class="line"><span class="built_in">sudo</span> docker logs immich_server 2&gt;&amp;1 | grep -Ei <span class="string">'watch|LibraryService|inotify|ENOSPC|EMFILE'</span></span><br><span class="line"><span class="built_in">sudo</span> docker restart immich_server</span><br><span class="line"><span class="built_in">sudo</span> docker logs --since 2m immich_server 2&gt;&amp;1 | grep -Ei <span class="string">'watch|LibraryService|inotify|error'</span></span><br><span class="line"><span class="built_in">sudo</span> docker logs -f --since 1m immich_server</span><br></pre></td></tr></tbody></table></figure>
+<p>普通用户直接输入 <code>sysctl</code> 时，当前 SSH 的
+<code>PATH</code> 没找到它。用 <code>sudo sysctl</code> 读到
+<code>max_user_watches = 216508</code>、<code>max_user_instances = 128</code>。排查时没看到
+<code>ENOSPC</code>、<code>EMFILE</code>
+或权限报错，所以没有调内核参数。<code>2&gt;&amp;1</code>
+把标准错误并入管道，<code>grep -Ei</code>
+以扩展正则忽略大小写筛选，<code>-f</code>
+持续看新日志，<code>Ctrl+C</code>
+结束跟踪。这里重启一次解决了监控未初始化的现象，是否能稳定复现尚未确认。</p>
+<p>看 <code>v4.0.0-rc.0</code> 的 <code>LibraryService</code>
+可以把几件事对上。<code>usePolling: false</code> 让监控依赖 Linux
+文件系统事件，本机 bind mount 下的 SMB
+写入可以触发。<code>ignoreInitial: true</code>
+跳过监控启动时已经在目录里的文件，所以第三张要靠扫描补回来。<code>awaitWriteFinish</code>
+的 <code>stabilityThreshold</code> 是 5000
+毫秒，<code>pollInterval</code> 是 1000
+毫秒，用来等待写入稳定。实际显示还要经过后台导入，五秒只是稳定阈值。删除回调以
+<code>debug</code> 记录 unlink，处理任务以 <code>verbose</code>
+记录。看到的 <code>MapRepository</code>
+国家名称加载属于地图数据，和删除确认是两回事。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/services/library.service.ts#L175-L245">RC
+源码：监控初始化和回调</a> · <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/services/library.service.ts#L534-L616">RC
+源码：扫描与删除任务</a></p>
+<p>最后保留实验性实时监控和定期扫描，Cron 是
+<code>0 4 * * *</code>，表示按任务调度器时区每天
+04:00。<code>0 * * * *</code> 则是每小时第 0 分钟，表示每天扫描 24
+次。本次已经看到手动扫描能补漏，还没等到下一次定时任务实跑。以后如果大量导入触发监控上限，再结合日志、目录数量和内核参数排查。
+<a target="_blank" rel="noopener" href="https://docs.immich.app/features/libraries/">Immich
+外部库与实时监控文档</a></p>
+<h2 id="icloud-和-google-photos-接下来怎么接">iCloud 和 Google Photos
+接下来怎么接</h2>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th>来源</th>
+<th>这次做到哪一步</th>
+<th>后续工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iCloud Photos</td>
+<td>建好 <code>iCloudPhotos</code> 目录、只读挂载和 Immich
+库，完成同步方案讨论</td>
+<td>在 <code>/vol2/compose/icloudpd</code>
+部署固定版本的官方镜像，验证认证、新增和仅向 NAS 传递删除</td>
+</tr>
+<tr>
+<td>Google Photos</td>
+<td>建好 <code>GooglePhotos</code> 目录、只读挂载和 Immich 库，Google
+Takeout 已开始下载</td>
+<td>保留原始 ZIP，检查导出完整性，整理媒体和 JSON
+元数据，再小批量导入试验</td>
+</tr>
+<tr>
+<td>Local Photos</td>
+<td>建好目录，通过 SMB 完成初始扫描、实时新增和删除后对账</td>
+<td>逐步放入本地照片，继续观察定时扫描和大批量导入</td>
+</tr>
+</tbody>
+</table>
+<p><strong>iCloud 计划。</strong> iCloud 是主数据源。iPhone
+上删掉临时照片后，希望 NAS 镜像里也能清除对应副本，再由 Immich
+处理索引。计划下载原始质量的照片、视频和 Live Photos，保存到
+<code>/vol1/1000/SN7100 2TB/iCloudPhotos</code>，用
+<code>--folder-structure '{:%Y}'</code>
+按年归档，目标每小时同步一次。先以小样本核实选定版本的认证及 Apple
+高级数据保护（ADP）兼容性，保留 ADP。<code>--auto-delete</code>
+在上游文档中根据
+iCloud「最近删除」中能看到的项目清除本地副本，应单独测试同一路径与命名规则。<code>--delete-after-download</code>
+会向云端发出删除，和这次的同步方向相冲突。这些都是规划，icloudpd
+还没有部署、登录或做端到端测试。 <a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/mode.html">icloudpd
+同步模式</a> · <a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/reference.html">icloudpd
+参数说明</a></p>
+<p><strong>Google 计划。</strong> 旧 Android 照片主要在 Google Photos
+云端，从 Takeout
+导出即可。先把压缩包解到临时目录，抽查静态照片、视频和有地理位置的文件，确认嵌入拍摄时间与补充
+JSON 的匹配情况。解压后的文件日期可能是导出日期。JSON 还可能包含只有
+Google Photos
+保存过的信息，不能只看文件修改时间就判断原拍摄日期。保留原始 ZIP 和
+JSON，在副本上处理时间、时区、GPS 和重复文件，再把整理好的媒体放进
+<code>GooglePhotos</code> 并抽查 Immich 时间轴。用读取 Takeout
+的工具直接往 Immich 上传是另一种导入流程，这次先走保留外部文件树的方案。
+<a target="_blank" rel="noopener" href="https://support.google.com/photos/answer/3024190?hl=en-GB">Google
+Takeout 官方说明</a></p>
+<p>AMD Radeon 780M 的 VAAPI 视频转码、ROCm 机器学习加速、RC
+升级和数据库及照片的独立备份与恢复演练也还没完成。会跟着云端删除的本地目录属于同步副本，独立备份需要能恢复到早于删除的状态。</p>
+<p>这次让我更愿意选 Immich 的，是能把
+<code>Starting to watch library</code>、实际导入结果和对应版本的源码排在一起看。下次迁移或遇到漏图，我可以从目录、日志和配置一步步查，也能把照片交给另一个工具继续读。这样的可读性、可追溯性、可复现性、可解释性和可维护性，比安装时少点几下更符合我这次折腾
+NAS 的目的。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="reward-container">
+  <div>Buy me a coffee</div>
+  <button>
+    Donate
+  </button>
+  <div class="post-reward">
+      <div>
+        <img src="/images/wechatpay.jpg" alt="Shukang Zhang WeChat Pay">
+        <span>WeChat Pay</span>
+      </div>
+      <div>
+        <img src="/images/alipay.jpg" alt="Shukang Zhang Alipay">
+        <span>Alipay</span>
+      </div>
+      <div>
+        <img src="/images/paypal.png" alt="Shukang Zhang PayPal">
+        <span>PayPal</span>
+      </div>
+
+  </div>
+</div>
+
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>Post author:  </strong>Shukang Zhang
+  </li>
+  <li class="post-copyright-link">
+      <strong>Post link: </strong>
+      <a href="https://shukangzhang.com/immich-docker-deployment.html" title="fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测">https://shukangzhang.com/immich-docker-deployment.html</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>Copyright Notice:  </strong>All articles in this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> unless stating additionally.
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/NAS/" rel="tag"><i class="fa fa-tag"></i> NAS</a>
+              <a href="/tags/fnOS/" rel="tag"><i class="fa fa-tag"></i> fnOS</a>
+              <a href="/tags/Immich/" rel="tag"><i class="fa fa-tag"></i> Immich</a>
+              <a href="/tags/Docker/" rel="tag"><i class="fa fa-tag"></i> Docker</a>
+              <a href="/tags/Vim/" rel="tag"><i class="fa fa-tag"></i> Vim</a>
+          </div>
+
+        
+  <div class="social-like a2a_kit a2a_kit_size_32 a2a_default_style">
+    <a class="a2a_dd" target="_blank" rel="noopener" href="https://www.addtoany.com/share"></a>
+      <a class="a2a_button_facebook"></a>
+      <a class="a2a_button_twitter"></a>
+      <a class="a2a_button_telegram"></a>
+      <a class="a2a_button_wechat"></a>
+      <a class="a2a_button_qzone"></a>
+  </div>
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/hexo-nodejs-npm-next-upgrade.html" rel="prev" title="Hexo 博客维护记录：Node.js 26、npm 12 及 NexT 主题升级">
+                  <i class="fa fa-angle-left"></i> Hexo 博客维护记录：Node.js 26、npm 12 及 NexT 主题升级
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments gitalk-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2020.5.20 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Shukang Zhang</span>
+  </div>
+<div class="wordcount">
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-line"></i>
+    </span>
+    <span title="Insgesamt gezählte Symbole">25k</span>
+  </span>
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="Insgesamte Lesezeit">1:31</span>
+  </span>
+</div>
+  <div class="powered-by">Erstellt mit  <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.css" integrity="sha256-AJnUHL7dBv6PGaeyPQJcgQPDjt/Hn/PvYZde1iqfp8U=" crossorigin="anonymous">
+
+<script class="next-config" data-name="gitalk" type="application/json">{"enable":true,"github_id":"shukangzhang","repo":"pinglun","client_id":"595131d2425f3629ee3e","client_secret":"86b938ff4bd44687f7f5943856f6dcc1b60b626a","admin_user":"shukangzhang","distraction_free_mode":true,"proxy":"https://cors-anywhere.azm.workers.dev/https://github.com/login/oauth/access_token","language":null,"body":null,"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.min.js","integrity":"sha256-MVK9MGD/XJaGyIghSVrONSnoXoGh3IFxLw0zfvzpxR4="},"path_md5":"d0da90c678404e7570653ad934ac574e"}</script>
+<script src="/js/third-party/comments/gitalk.js" defer></script>
+
+</body>
+</html>
