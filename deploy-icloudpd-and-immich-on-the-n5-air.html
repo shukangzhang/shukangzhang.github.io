@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.2">
+  <link rel="preload" href="/css/main.css" as="style">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/Laughing_man-32x30.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/Laughing_man-16x15.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/themes/blue/pace-theme-minimal.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/pace.min.js" integrity="sha256-gqd7YTjg/BtfqWSwsJOvndl0Bxc8gFImLEkXQT8+qj0=" crossorigin="anonymous" defer></script>
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"shukangzhang.com","root":"/","images":"/images","scheme":"Muse","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"a11y-dark","dark":"stackoverflow-light"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":true,"height":500},"language":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="记录我在 N5 Air 的飞牛 fnOS 上用 Docker Compose 部署 iCloudPD，搞定 8080 端口冲突和 Console 认证，把原图和 Live Photo 接进 Immich，以及从全量下载改成每小时增量检查的过程。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片">
+<meta property="og:url" content="https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html">
+<meta property="og:site_name" content="Shukang&#39;s Blog">
+<meta property="og:description" content="记录我在 N5 Air 的飞牛 fnOS 上用 Docker Compose 部署 iCloudPD，搞定 8080 端口冲突和 Console 认证，把原图和 Live Photo 接进 Immich，以及从全量下载改成每小时增量检查的过程。">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-07T02:00:33.000Z">
+<meta property="article:modified_time" content="2026-12-07T02:07:13.644Z">
+<meta property="article:author" content="Shukang Zhang">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Immich">
+<meta property="article:tag" content="NAS">
+<meta property="article:tag" content="fnOS">
+<meta property="article:tag" content="iCloudPD">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"en","comments":true,"permalink":"https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html","path":"deploy-icloudpd-and-immich-on-the-n5-air.html","title":"在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片 | Shukang's Blog</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/next-theme-pjax/0.6.0/pjax.min.js" integrity="sha256-vxLn1tSKWD4dqbMRyv940UYw4sXgMtYcK6reefzZrao=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/7.2.1/pangu.umd.js" integrity="sha256-kRsxecBnwG6mULFPe2E6UKnNm8XfDOuDwCOprjLZuX8=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script><script src="/js/bookmark.js" defer></script><script src="/js/pjax.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+<script class="next-config" data-name="chatra" type="application/json">{"enable":true,"async":true,"id":"thcbxx6CMDJqgAqRf"}</script>
+<script src="/js/third-party/chat/chatra.js" defer></script>
+<script async src="https://call.chatra.io/chatra.js"></script>
+
+  <script class="next-config" data-name="pdf" type="application/json">{"object_url":{"url":"https://cdnjs.cloudflare.com/ajax/libs/pdfobject/2.3.1/pdfobject.min.js","integrity":"sha256-jI72I8ZLVflVOisZIOaLvRew3tyvzeu6aZXFm7P7dEo="},"url":"/lib/pdf/web/viewer.html"}</script>
+  <script src="/js/third-party/tags/pdf.js" defer></script>
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+  <script src="/js/third-party/pace.js" defer></script>
+
+  <script src="/js/third-party/addtoany.js" defer></script>
+
+  
+
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","display_overflow":"scroll","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/4.1.3/tex-mml-chtml.js","integrity":"sha256-ihPtDDm7pTmSF9ViEsItlvsrBTsNkz0MOXMchzOwCQw="}}</script>
+<script src="/js/third-party/math/mathjax.js" defer></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quicklink/3.0.2/quicklink.umd.js" integrity="sha256-Qo2BTvlsBVXIr5fEHp8xlBpUmkbDINr5cQZeSfMTES8=" crossorigin="anonymous" defer></script>
+  <script class="next-config" data-name="quicklink" type="application/json">{"enable":true,"home":true,"archive":true,"delay":true,"timeout":3000,"priority":true,"url":"https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html"}</script>
+  <script src="/js/third-party/quicklink.js" defer></script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="/custom_css_source.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="Search" role="button">
+      <i class="fa fa-search fa-fw fa-lg"></i>
+  </div>
+
+  <div class="site-meta">
+      <img class="custom-logo-image" src="/uploads/custom_logo_shukang.png" alt="Shukang's Blog">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Shukang's Blog</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="Toggle navigation bar" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags<span class="badge">43</span></a></li><li class="menu-item menu-item-test"><a href="/test/" rel="section"><i class="fa fa-book fa-fw"></i>test</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  
+  <template id="search-popup-template"><div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="Searching..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div></template>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E5%9D%97-ssd%E6%9C%80%E5%90%8E%E5%8F%AA%E7%94%A8%E4%BA%86%E4%B8%A4%E5%9D%97"><span class="nav-number">1.</span> <span class="nav-text">三块 SSD，最后只用了两块</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8B%89%E4%BA%86%E9%95%9C%E5%83%8F%E6%80%8E%E4%B9%88%E8%BF%9E%E4%B8%AA-yml-%E9%83%BD%E6%B2%A1%E6%9C%89"><span class="nav-number">2.</span> <span class="nav-text">拉了镜像，怎么连个 yml 都没有</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%89%93%E5%BC%80%E4%BA%86%E6%80%8E%E4%B9%88%E6%98%AF-open-webui"><span class="nav-number">3.</span> <span class="nav-text">8080 打开了，怎么是 Open WebUI</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E6%8B%BF%E6%9C%80%E8%BF%91-10-%E4%B8%AA%E8%AF%95%E8%AF%95"><span class="nav-number">4.</span> <span class="nav-text">先拿最近 10 个试试</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%8B%E8%BD%BD%E5%AE%8C%E4%BA%86%E6%80%8E%E4%B9%88%E5%8F%88%E5%9C%A8%E4%B8%8B%E8%BD%BD%E9%82%A3%E4%B8%A4%E5%BC%A0"><span class="nav-number">5.</span> <span class="nav-text">下载完了，怎么又在下载那两张</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9C%80%E5%90%8E%E5%B8%B8%E9%A9%BB%E7%9A%84-compose"><span class="nav-number">6.</span> <span class="nav-text">最后常驻的 Compose</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%A8%E9%87%8F%E6%A3%80%E6%9F%A5%E7%95%99%E7%BB%99%E4%B8%8B%E6%AC%A1%E6%89%8B%E5%8A%A8%E8%B7%91"><span class="nav-number">7.</span> <span class="nav-text">全量检查留给下次手动跑</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Shukang Zhang"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Shukang Zhang</p>
+  <div class="site-description" itemprop="description">苟全性命于乱世</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">41</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">categories</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">43</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="sidebar-button animated">
+    <button><i class="fa fa-comment"></i>
+      Chat
+    </button>
+  </div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/shukangzhang" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;shukangzhang" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="/zhangshukang1993@hotmail.com" title="E-Mail → zhangshukang1993@hotmail.com" rel="noopener me"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://orcid.org/0009-0006-2476-9131" title="ORCID → https:&#x2F;&#x2F;orcid.org&#x2F;0009-0006-2476-9131" rel="noopener me" target="_blank"><i class="fab fa-orcid fa-fw"></i>ORCID</a>
+      </span>
+  </div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+        <div class="back-to-top animated" role="button" aria-label="Back to top">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          Links
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://example.com/" title="https:&#x2F;&#x2F;example.com" rel="noopener" target="_blank">Title</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+        <div class="pjax">
+        </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Shukang Zhang">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Shukang's Blog">
+      <meta itemprop="description" content="苟全性命于乱世">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片 | Shukang's Blog">
+      <meta itemprop="description" content="记录我在 N5 Air 的飞牛 fnOS 上用 Docker Compose 部署 iCloudPD，搞定 8080 端口冲突和 Console 认证，把原图和 Live Photo 接进 Immich，以及从全量下载改成每小时增量检查的过程。">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+      
+
+      <time title="Created: 2026-12-07 03:00:33 / Modified: 03:07:13" itemprop="dateCreated datePublished" datetime="2026-12-07T03:00:33+01:00">2026-12-07</time>
+    </span>
+
+  
+    <span class="post-meta-break"></span>
+    <span class="post-meta-item" title="Word count in article">
+      <span class="post-meta-item-icon">
+        <i class="far fa-file-lines"></i>
+      </span>
+      <span class="post-meta-item-text">Word count in article: </span>
+      <span>2.7k</span>
+    </span>
+    <span class="post-meta-item" title="Reading time">
+      <span class="post-meta-item-icon">
+        <i class="far fa-clock"></i>
+      </span>
+      <span class="post-meta-item-text">Reading time &asymp;</span>
+      <span>10 mins.</span>
+    </span>
+</div>
+
+            <div class="post-description">记录我在 N5 Air 的飞牛 fnOS 上用 Docker Compose 部署 iCloudPD，搞定 8080 端口冲突和 Console 认证，把原图和 Live Photo 接进 Immich，以及从全量下载改成每小时增量检查的过程。</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>Immich 装好以后，我就想把 iPhone 上的照片也接进去。手机照常用
+iCloud，N5 Air 把照片下载到自己的 SSD，Immich 直接读这个目录。这样在
+Windows
+里也能翻原文件，不用为了找一张图，先想它进了哪个相册。还有个要求，随手截的图在手机上清理掉，我也希望
+NAS 上跟着清掉。</p>
+<p>本来以为最费时间的是下载八千多张照片。结果先卡在登录，打开 Windows 的
+8080，出来的居然是我自己装的 Open WebUI。等下载完，又碰到两张
+PNG，每一轮都是刚下到盘上，过几分钟再删掉。两件事都值得记一下，下次看见一样的现象，至少知道该从哪儿查。</p>
+<span id="more"></span>
+<h2 id="三块-ssd最后只用了两块">三块 SSD，最后只用了两块</h2>
+<p>机器是 N5 Air，系统是飞牛 fnOS。上次装 Immich
+时，我已经把应用和照片放在不同的盘上。这次原本还想把原厂的 64 GB FORESEE
+用起来，专门放 Compose 配置、数据库备份和恢复资料。<code>/vol8</code> 的
+ext4 存储空间都建好了。真要把 Immich 的 Compose
+挪过去时，才发现数据库还用相对路径
+<code>./postgres</code>。目录一搬，Compose
+解析出来的路径也会跟着变。为了多用一块盘，把这套还在搭的东西拆成三份，想想以后迁移时自己还得重新找一遍，就先放下了。</p>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th>盘</th>
+<th>fnOS 挂载点</th>
+<th>这次怎么用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SN750 250 GB</td>
+<td><code>/</code>、<code>/vol2</code></td>
+<td>fnOS、Docker 和应用配置。iCloudPD 项目在
+<code>/vol2/compose/icloudpd</code>，会话文件放在下面的
+<code>config</code> 里</td>
+</tr>
+<tr>
+<td>SN7100 2 TB</td>
+<td><code>/vol1</code></td>
+<td>照片写进共享目录
+<code>/vol1/1000/SN7100 2TB/iCloudPhotos</code>，Immich
+继续用原有的只读外部库</td>
+</tr>
+<tr>
+<td>FORESEE 64 GB</td>
+<td><code>/vol8</code></td>
+<td>卷保留，暂时闲置。等常用应用装齐以后，再一起想怎么备份</td>
+</tr>
+</tbody>
+</table>
+<p>容器里的 <code>/config</code> 和 <code>/data</code>
+看着挨在一起，其实分别挂到了两块盘。想确认时直接看容器的挂载，比在文件管理器里猜目录靠谱。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker inspect icloudpd \</span><br><span class="line">  --format <span class="string">'{{range .Mounts}}{{println .Source "-&gt;" .Destination}}{{end}}'</span></span><br></pre></td></tr></tbody></table></figure>
+<h2 id="拉了镜像怎么连个-yml-都没有">拉了镜像，怎么连个 yml 都没有</h2>
+<p>这次用的是原项目的
+<code>icloudpd/icloudpd:latest</code>。当时拉完，在 NAS 上临时跑了一次
+<code>--version</code>，显示 <code>1.35.0</code>，commit 是
+<code>01c5bee</code>。<code>latest</code>
+以后可能指到别的版本，下面的现象都以这次的版本为准。<a target="_blank" rel="noopener" href="https://github.com/icloud-photos-downloader/icloud_photos_downloader">iCloud
+Photos Downloader</a> · <a target="_blank" rel="noopener" href="https://hub.docker.com/r/icloudpd/icloudpd">官方 Docker
+镜像</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker pull icloudpd/icloudpd:latest</span><br><span class="line"><span class="built_in">sudo</span> docker run --<span class="built_in">rm</span> icloudpd/icloudpd:latest icloudpd --version</span><br><span class="line"><span class="built_in">id</span></span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">ls</span> -ld <span class="string">"/vol1/1000/SN7100 2TB/iCloudPhotos"</span></span><br></pre></td></tr></tbody></table></figure>
+<p>上次的 Immich Compose
+是下载来的，里面已经写好一大堆参数。这次只拉了镜像，所以第一次用 Vim
+打开 <code>docker-compose.yml</code>
+时，确实就是一张白纸。照片目录已经在飞牛的共享里建好了，权限是
+<code>700</code>。<code>id</code> 查到我这个用户是
+<code>1000:1001</code>，于是让容器也用这个
+UID / GID。会话目录同样要让这个用户能写，Compose 文件保留
+<code>600</code>。复用到别的机器时，先查那台机器的 UID、GID 和路径。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">mkdir</span> -p /vol2/compose/icloudpd/config</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chown</span> 1000:1001 /vol2/compose/icloudpd/config</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 700 /vol2/compose/icloudpd/config</span><br><span class="line"><span class="built_in">cd</span> /vol2/compose/icloudpd</span><br><span class="line"><span class="built_in">sudo</span> vim docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 600 docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> docker compose config -q</span><br></pre></td></tr></tbody></table></figure>
+<h2 id="打开了怎么是-open-webui">8080 打开了，怎么是 Open WebUI</h2>
+<p>一开始，密码和 MFA 都设成了 <code>webui</code>。容器的 8080 映射到
+NAS 本机的 <code>127.0.0.1:8080</code>，打算再用 SSH 把它转到 Windows 的
+8080。结果 SSH 报了 <code>administratively prohibited</code>。按 Ctrl + C
+退出那条 SSH 连接，过了一会儿，Windows
+浏览器里倒真出现了一个登录界面，名字却是 Open WebUI。</p>
+<p>回来一层一层查，才发现同一个端口号在两台机器上各有一回事。下面是当时的回显节选。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">Windows  netstat -ano | findstr :8080    0.0.0.0:8080  LISTENING</span><br><span class="line">Windows  Get-Process -Id &lt;PID&gt;           python（对应本机 Open WebUI）</span><br><span class="line">fnOS     sudo sshd -T                    allowtcpforwarding no</span><br><span class="line">fnOS     curl -I http://127.0.0.1:8080    HTTP/1.1 200 OK</span><br></pre></td></tr></tbody></table></figure>
+<p>NAS 上的 iCloudPD Web 服务其实已经起来了。Windows 的 8080
+被本机程序占着，飞牛那边也不允许这条 SSH 转发。光换 Windows
+的本地端口，只能解决其中一个问题。我后来把 <code>ports</code>
+删掉，两个认证选项都换成 <code>console</code>，沿用原来的 SSH
+登录方式。</p>
+<p>最早还试过
+<code>docker attach</code>，连上以后屏幕上什么也没有。它接的是容器的当前输入输出，之前已经打印过的提示不会再来一遍。最后按官方的
+<code>--auth-only</code> 做法，先开临时容器，在终端输入 Apple
+账户密码和验证码，再启动常驻服务。临时容器退出后，登录会话还留在 SN750
+的 <code>config</code>
+里。后来重建常驻容器时，日志直接进入下载检查，没再等我输密码。<a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/authentication.html">iCloudPD
+认证文档</a> · <a target="_blank" rel="noopener" href="https://docs.docker.com/reference/cli/docker/compose/run/">Docker
+Compose run</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose stop icloudpd</span><br><span class="line"><span class="built_in">sudo</span> docker compose run --<span class="built_in">rm</span> --no-deps icloudpd \</span><br><span class="line">  icloudpd --username <span class="string">'apple-id@example.com'</span> \</span><br><span class="line">  --cookie-directory /config \</span><br><span class="line">  --password-provider console --mfa-provider console --auth-only</span><br><span class="line"><span class="built_in">sudo</span> docker compose up -d</span><br><span class="line"><span class="built_in">sudo</span> docker compose logs --<span class="built_in">tail</span>=80</span><br></pre></td></tr></tbody></table></figure>
+<p>邮箱是占位符，认证命令和 Compose 里要换成同一个 Apple
+账户。这次的聊天记录能对上 Console 登录成功和会话复用。Apple
+账户当时的高级数据保护（ADP）状态、会话失效后的重新认证和长期无人值守，还没单独验证。</p>
+<h2 id="先拿最近-10-个试试">先拿最近 10 个试试</h2>
+<p>我先在 Compose 里加了 <code>--recent 10</code>。日志写着 10
+个媒体资产，实际有 14 条下载记录，其中四组 Live Photo 各有一张
+<code>.HEIC</code> 和一段 <code>_HEVC.MOV</code>。文件按年份进了
+SN7100，我在 Immich 的外部库里也看到了 Live
+Photo，可以作为一张动态照片播放。这一步比看见容器显示 <code>Up</code>
+有用多了，两边的路径和照片类型都实际接通了。</p>
+<p>我想留的是 Apple 提供的原始版本，所以后来把
+<code>--size original</code> 和 <code>--live-photo-size original</code>
+都明写进了 Compose。前者指定照片版本，后者选 Live Photo
+的动态视频大小。记录里的检查到下载日志、文件落盘和 Immich
+识别为止，当时没逐个和 iCloud 导出的文件做校验。<a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/reference.html">照片与
+Live Photo 参数</a></p>
+<p>接着去掉
+<code>--recent 10</code>，让旧照片走一遍完整下载。试运行最初是每轮后等
+3600 秒，跑图库那段改过 900 秒。下载还在进行时，我先把后面要用的参数写进
+yml，等全量跑完，再用 <code>docker compose up -d</code> 应用。单独
+<code>restart</code> 只重启现有容器，读不到新写进去的参数。</p>
+<h2 id="下载完了怎么又在下载那两张">下载完了，怎么又在下载那两张</h2>
+<p>12 月 7 日零点过后，日志显示已经跑过全量。00:45 那一轮列出 8,567
+个媒体资产，从开始下载检查到
+<code>All photos and videos have been downloaded</code> 用了 4 分 05
+秒。中间实际看见反复写入的是两张 PNG。下面截的是同一轮的日志。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">00:45:10  Downloading 8567 original photos and videos to /data ...</span><br><span class="line">00:45:14  Downloaded /data/2026/567.PNG</span><br><span class="line">00:45:14  Downloaded /data/2026/568.PNG</span><br><span class="line">00:49:15  All photos and videos have been downloaded</span><br><span class="line">00:49:15  Deleting any files found in 'Recently Deleted'...</span><br><span class="line">00:49:17  Deleted /data/2026/567.PNG</span><br><span class="line">00:49:17  Deleted /data/2026/568.PNG</span><br></pre></td></tr></tbody></table></figure>
+<p>下一轮同样把这两个 PNG 下载了一次。我先在 Windows
+的共享盘里找，后来直接在 NAS 上用 <code>find</code>。翻到了一个
+<code>2026/567.JPG</code>，173,567 字节，两个 PNG 当时都找不到。那张 JPG
+只是编号一样。这次算是学到了，排查这类事，文件名最好连扩展名一起核对。</p>
+<p>我还顺便查了同一年目录里文件名带大小后缀的例子。粗查出来 41
+个候选，特地挑了一组用 <code>ls -l</code> 对照。两个 HEIC 都在，一个带
+<code>-3661026</code> 后缀，实际大小也正好是 3,661,026
+字节。跨年份同名本来就可以各放各的，同一年目录里的这组也成功保留了两份。这个检查只能看到下载后还在盘上的文件。</p>
+<p>上游有人报告过下载后又被删除，也有人报告过同名资产的误删。我这里能确定的是两张
+PNG
+确实来回了一阵，具体是不是同名匹配问题，手头这几条日志还判断不了。我没改
+<code>--file-match-policy</code>。改成带资产 ID
+的命名会改变本地匹配方式，旧文件可能跟新命名的文件一起留在盘上，先把这笔账留到全量检查再说。<a target="_blank" rel="noopener" href="https://github.com/icloud-photos-downloader/icloud_photos_downloader/issues/511">重复下载讨论
+#511</a> · <a target="_blank" rel="noopener" href="https://github.com/icloud-photos-downloader/icloud_photos_downloader/issues/346">同名误删讨论
+#346</a> · <a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/reference.html">匹配策略说明</a></p>
+<h2 id="最后常驻的-compose">最后常驻的 Compose</h2>
+<p>下面按当时的挂载和最终 <code>docker inspect</code>
+回显整理。<code>command</code> 里一个列表项就是一个参数，所以
+<code>--log-level</code> 和 <code>info</code>
+分两行，<code>50</code>、<code>3600</code>
+写成字符串。密码和验证码在终端输入，示例里只放占位邮箱。</p>
+<figure class="highlight yaml"><table><tbody><tr><td class="code"><pre><span class="line"><span class="attr">services:</span></span><br><span class="line">  <span class="attr">icloudpd:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">icloudpd/icloudpd:latest</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">icloudpd</span></span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span></span><br><span class="line">    <span class="attr">user:</span> <span class="string">"1000:1001"</span></span><br><span class="line">    <span class="attr">environment:</span></span><br><span class="line">      <span class="attr">HOME:</span> <span class="string">/config</span></span><br><span class="line">      <span class="attr">TZ:</span> <span class="string">Europe/Berlin</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">"/vol2/compose/icloudpd/config:/config"</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">"/vol1/1000/SN7100 2TB/iCloudPhotos:/data"</span></span><br><span class="line">    <span class="attr">command:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">icloudpd</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--username</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">apple-id@example.com</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--directory</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">/data</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--cookie-directory</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">/config</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--password-provider</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">console</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--mfa-provider</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">console</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--folder-structure</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">"{:%Y}"</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--size</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">original</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--live-photo-size</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">original</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--until-found</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">"50"</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--watch-with-interval</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">"3600"</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--auto-delete</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--keep-unicode-in-filenames</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--no-progress-bar</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--log-level</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">info</span></span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose up -d</span><br><span class="line"><span class="built_in">sudo</span> docker inspect icloudpd --format <span class="string">'{{json .Config.Cmd}}'</span></span><br><span class="line"><span class="built_in">sudo</span> docker compose logs --<span class="built_in">tail</span>=30</span><br></pre></td></tr></tbody></table></figure>
+<p><code>--until-found 50</code> 是连续碰到 50
+个已经下载的资产，就提前结束本轮下载检查。有新照片时会继续查，往年补传的旧照片或
+NAS 上丢失的老文件，也可能因为排序靠后被跳过。<code>3600</code>
+是一轮结束之后的等待时间。我本来设过 15
+分钟，白天也很少需要这么快看到照片，夜里就更没必要了。关于 Apple
+限流，看到的是项目文档的提醒和用户报告，1 小时只是这台机器的取舍，没测过
+Apple 的触发阈值。<a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/reference.html">同步参数</a></p>
+<p>重新读日志，01:25 和 02:25 两轮都在连续命中 50
+个资产后退出下载检查，<strong>随后仍然检查了「最近删除」</strong>。第一轮删了
+7 个本地文件，其中一组 Live Photo
+对应两个文件。第二轮没有新的下载或删除记录，两轮都约 7 秒。这 7
+秒从开始处理账户算到等待下一轮，前面的 4 分 05
+秒取的是全量下载检查阶段，两者的计时口径略有不同。那两张 PNG
+在第二次全量走一遍时会不会再出现，还得以后看。</p>
+<p><code>--auto-delete</code> 清的是 NAS 上对应
+iCloud「最近删除」的文件。这符合我用手机整理照片的习惯，代价是 NAS
+上的这份会跟着删除，独立备份还得另外做。Immich 那边保持
+<code>Library Watching</code> 开启，<code>Periodic Scanning</code>
+从讨论过的每半小时一次改成每日一次，Cron 是 <code>0 9 * * *</code>，以
+Immich 的调度时区为准。文件监听负责日常更新，定时扫描会再读一遍 NAS
+的现有目录。这次确认了设置和 Live Photo 样本，没等到第二天专程核对 09:00
+的任务执行，也没逐个追踪这 7 个文件在 Immich 里的删除结果。<a target="_blank" rel="noopener" href="https://icloud-photos-downloader.github.io/icloud_photos_downloader/mode.html">iCloudPD
+同步模式</a> · <a href="https://shukangzhang.com/immich-docker-deployment.html">前一篇
+Immich 部署记录</a></p>
+<h2 id="全量检查留给下次手动跑">全量检查留给下次手动跑</h2>
+<p>每天早上 Immich 扫一遍，也补不回来没从 iCloud 下载到 NAS
+的文件。所以我把 <code>full-scan.sh</code> 跟 Compose
+放在同一个项目里，打算过一阵再手动跑一次。下次回来只要记得这一条。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> bash /vol2/compose/icloudpd/full-scan.sh</span><br></pre></td></tr></tbody></table></figure>
+<p>脚本的顺序是先停常驻容器，再用
+<code>docker compose run --rm --no-deps</code> 起一个一次性容器。它复用
+<code>/config</code> 和 <code>/data</code>，沿用原图、按年目录和
+<code>--auto-delete</code>，去掉 <code>--until-found 50</code> 和
+<code>--watch-with-interval 3600</code>。Bash 的 <code>time</code>
+会打印从临时容器启动到退出的耗时，包括检查、可能补下的文件和删除阶段。<code>trap</code>
+在退出时尝试
+<code>docker compose start icloudpd</code>，如果发现全量容器还在运行，就留待手动处理。</p>
+<p>当时用 <code>cat -n</code> 看过完整脚本，也做了 <code>bash -n</code>
+语法检查。脚本本身还没实际跑过，出错或中断后能不能顺利恢复常驻容器也没验。下次我最想看的还是那两张
+PNG 会不会在完整遍历里再出现。等这个问题有回显了，再接着写。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="reward-container">
+  <div>Buy me a coffee</div>
+  <button>
+    Donate
+  </button>
+  <div class="post-reward">
+      <div>
+        <img src="/images/wechatpay.jpg" alt="Shukang Zhang WeChat Pay">
+        <span>WeChat Pay</span>
+      </div>
+      <div>
+        <img src="/images/alipay.jpg" alt="Shukang Zhang Alipay">
+        <span>Alipay</span>
+      </div>
+      <div>
+        <img src="/images/paypal.png" alt="Shukang Zhang PayPal">
+        <span>PayPal</span>
+      </div>
+
+  </div>
+</div>
+
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>Post author:  </strong>Shukang Zhang
+  </li>
+  <li class="post-copyright-link">
+      <strong>Post link: </strong>
+      <a href="https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html" title="在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片">https://shukangzhang.com/deploy-icloudpd-and-immich-on-the-n5-air.html</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>Copyright Notice:  </strong>All articles in this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> unless stating additionally.
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/NAS/" rel="tag"><i class="fa fa-tag"></i> NAS</a>
+              <a href="/tags/fnOS/" rel="tag"><i class="fa fa-tag"></i> fnOS</a>
+              <a href="/tags/Immich/" rel="tag"><i class="fa fa-tag"></i> Immich</a>
+              <a href="/tags/Docker/" rel="tag"><i class="fa fa-tag"></i> Docker</a>
+              <a href="/tags/iCloudPD/" rel="tag"><i class="fa fa-tag"></i> iCloudPD</a>
+          </div>
+
+        
+  <div class="social-like a2a_kit a2a_kit_size_32 a2a_default_style">
+    <a class="a2a_dd" target="_blank" rel="noopener" href="https://www.addtoany.com/share"></a>
+      <a class="a2a_button_facebook"></a>
+      <a class="a2a_button_twitter"></a>
+      <a class="a2a_button_telegram"></a>
+      <a class="a2a_button_wechat"></a>
+      <a class="a2a_button_qzone"></a>
+  </div>
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/immich-docker-deployment.html" rel="prev" title="fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测">
+                  <i class="fa fa-angle-left"></i> fnOS 上手动部署 Immich 4.0 RC：从 Docker 换源到外部照片库实测
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/immich-gpu-acceleration.html" rel="next" title="Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码">
+                  Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments gitalk-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2020.5.20 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Shukang Zhang</span>
+  </div>
+<div class="wordcount">
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-line"></i>
+    </span>
+    <span title="Word count total">31k</span>
+  </span>
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="Reading time total">1:54</span>
+  </span>
+</div>
+  <div class="powered-by">Powered by <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.css" integrity="sha256-AJnUHL7dBv6PGaeyPQJcgQPDjt/Hn/PvYZde1iqfp8U=" crossorigin="anonymous">
+
+<script class="next-config" data-name="gitalk" type="application/json">{"enable":true,"github_id":"shukangzhang","repo":"pinglun","client_id":"595131d2425f3629ee3e","client_secret":"86b938ff4bd44687f7f5943856f6dcc1b60b626a","admin_user":"shukangzhang","distraction_free_mode":true,"proxy":"https://cors-anywhere.azm.workers.dev/https://github.com/login/oauth/access_token","language":null,"body":null,"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.min.js","integrity":"sha256-MVK9MGD/XJaGyIghSVrONSnoXoGh3IFxLw0zfvzpxR4="},"path_md5":"c78270f51768512d287fadfc564e85e2"}</script>
+<script src="/js/third-party/comments/gitalk.js" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.2">
+  <link rel="preload" href="/css/main.css" as="style">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/Laughing_man-32x30.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/Laughing_man-16x15.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/themes/blue/pace-theme-minimal.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/pace.min.js" integrity="sha256-gqd7YTjg/BtfqWSwsJOvndl0Bxc8gFImLEkXQT8+qj0=" crossorigin="anonymous" defer></script>
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"shukangzhang.com","root":"/","images":"/images","scheme":"Muse","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"a11y-dark","dark":"stackoverflow-light"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":true,"height":500},"language":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="记录我在 N5 Air 上配置 Radeon 780M 硬件转码，从 HLS 404 查到 OpenCL 初始化失败，再用 Vulkan、libplacebo 和 FFmpeg Wrapper 恢复 iPhone HDR 播放的过程。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码">
+<meta property="og:url" content="https://shukangzhang.com/immich-gpu-acceleration.html">
+<meta property="og:site_name" content="Shukang&#39;s Blog">
+<meta property="og:description" content="记录我在 N5 Air 上配置 Radeon 780M 硬件转码，从 HLS 404 查到 OpenCL 初始化失败，再用 Vulkan、libplacebo 和 FFmpeg Wrapper 恢复 iPhone HDR 播放的过程。">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://shukangzhang.com/immich-gpu-acceleration/02-playback-quality.png">
+<meta property="og:image" content="https://shukangzhang.com/immich-gpu-acceleration/01-transcode-queue.png">
+<meta property="og:image" content="https://shukangzhang.com/immich-gpu-acceleration/03-hls-404.png">
+<meta property="og:image" content="https://shukangzhang.com/immich-gpu-acceleration/04-compose-wrapper.png">
+<meta property="article:published_time" content="2026-12-08T05:15:39.000Z">
+<meta property="article:modified_time" content="2026-12-08T05:37:49.502Z">
+<meta property="article:author" content="Shukang Zhang">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Immich">
+<meta property="article:tag" content="NAS">
+<meta property="article:tag" content="VAAPI">
+<meta property="article:tag" content="Vulkan">
+<meta property="article:tag" content="fnOS">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://shukangzhang.com/immich-gpu-acceleration/02-playback-quality.png">
+
+
+<link rel="canonical" href="https://shukangzhang.com/immich-gpu-acceleration.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"en","comments":true,"permalink":"https://shukangzhang.com/immich-gpu-acceleration.html","path":"immich-gpu-acceleration.html","title":"Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码 | Shukang's Blog</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/next-theme-pjax/0.6.0/pjax.min.js" integrity="sha256-vxLn1tSKWD4dqbMRyv940UYw4sXgMtYcK6reefzZrao=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/7.2.1/pangu.umd.js" integrity="sha256-kRsxecBnwG6mULFPe2E6UKnNm8XfDOuDwCOprjLZuX8=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script><script src="/js/bookmark.js" defer></script><script src="/js/pjax.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+<script class="next-config" data-name="chatra" type="application/json">{"enable":true,"async":true,"id":"thcbxx6CMDJqgAqRf"}</script>
+<script src="/js/third-party/chat/chatra.js" defer></script>
+<script async src="https://call.chatra.io/chatra.js"></script>
+
+  <script class="next-config" data-name="pdf" type="application/json">{"object_url":{"url":"https://cdnjs.cloudflare.com/ajax/libs/pdfobject/2.3.1/pdfobject.min.js","integrity":"sha256-jI72I8ZLVflVOisZIOaLvRew3tyvzeu6aZXFm7P7dEo="},"url":"/lib/pdf/web/viewer.html"}</script>
+  <script src="/js/third-party/tags/pdf.js" defer></script>
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+  <script src="/js/third-party/pace.js" defer></script>
+
+  <script src="/js/third-party/addtoany.js" defer></script>
+
+  
+
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","display_overflow":"scroll","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/4.1.3/tex-mml-chtml.js","integrity":"sha256-ihPtDDm7pTmSF9ViEsItlvsrBTsNkz0MOXMchzOwCQw="}}</script>
+<script src="/js/third-party/math/mathjax.js" defer></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quicklink/3.0.2/quicklink.umd.js" integrity="sha256-Qo2BTvlsBVXIr5fEHp8xlBpUmkbDINr5cQZeSfMTES8=" crossorigin="anonymous" defer></script>
+  <script class="next-config" data-name="quicklink" type="application/json">{"enable":true,"home":true,"archive":true,"delay":true,"timeout":3000,"priority":true,"url":"https://shukangzhang.com/immich-gpu-acceleration.html"}</script>
+  <script src="/js/third-party/quicklink.js" defer></script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="/custom_css_source.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="Search" role="button">
+      <i class="fa fa-search fa-fw fa-lg"></i>
+  </div>
+
+  <div class="site-meta">
+      <img class="custom-logo-image" src="/uploads/custom_logo_shukang.png" alt="Shukang's Blog">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Shukang's Blog</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="Toggle navigation bar" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags<span class="badge">43</span></a></li><li class="menu-item menu-item-test"><a href="/test/" rel="section"><i class="fa fa-book fa-fw"></i>test</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  
+  <template id="search-popup-template"><div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="Searching..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div></template>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E7%9C%8B%E9%A3%9E%E7%89%9B%E6%9C%89%E6%B2%A1%E6%9C%89%E8%AE%A4%E5%87%BA-780m"><span class="nav-number">1.</span> <span class="nav-text">先看飞牛有没有认出 780M</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BB%99-immich-server-%E6%8E%A5%E4%B8%8A-devdri"><span class="nav-number">2.</span> <span class="nav-text">给 Immich Server 接上
+&#x2F;dev&#x2F;dri</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%9C%80%E5%90%8E%E9%80%89%E4%BA%86%E7%A6%81%E7%94%A8%E9%A2%84%E8%BD%AC%E7%A0%81%E6%8A%8A%E5%AE%9E%E6%97%B6%E8%BD%AC%E7%A0%81%E6%89%93%E5%BC%80"><span class="nav-number">3.</span> <span class="nav-text">我最后选了禁用预转码，把实时转码打开</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A6%96%E9%A1%B5%E9%A2%84%E8%A7%88%E8%83%BD%E5%8A%A8%E8%AF%A6%E6%83%85%E9%A1%B5%E5%8D%B4%E4%B8%80%E7%9B%B4%E8%BD%AC%E5%9C%88"><span class="nav-number">4.</span> <span class="nav-text">首页预览能动，详情页却一直转圈</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BB%8E-edge-%E7%9A%84-m3u8-%E8%AF%B7%E6%B1%82%E6%9F%A5%E5%88%B0-postgresql"><span class="nav-number">5.</span> <span class="nav-text">从 Edge 的 m3u8 请求查到
+PostgreSQL</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E6%97%B6%E8%B7%9F%E6%97%A5%E5%BF%97%E7%BB%88%E4%BA%8E%E7%9C%8B%E8%A7%81-opencl-%E6%8A%A5%E9%94%99"><span class="nav-number">6.</span> <span class="nav-text">实时跟日志，终于看见 OpenCL
+报错</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%94%A8%E5%90%8C%E4%B8%80%E6%AE%B5-iphone-hdr-%E8%A7%86%E9%A2%91%E8%B7%91%E9%80%9A-vulkan"><span class="nav-number">7.</span> <span class="nav-text">用同一段 iPhone HDR
+视频跑通 Vulkan</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%94%A8%E4%B8%80%E4%B8%AA-wrapper-%E6%8E%A5%E4%B8%8A-immich-%E7%9A%84-hls"><span class="nav-number">8.</span> <span class="nav-text">用一个 Wrapper 接上 Immich 的
+HLS</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9E%E9%80%80%E5%92%8C%E5%8D%87%E7%BA%A7%E6%97%B6%E8%A6%81%E7%9C%8B%E4%BB%80%E4%B9%88"><span class="nav-number">9.</span> <span class="nav-text">回退和升级时要看什么</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Shukang Zhang"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Shukang Zhang</p>
+  <div class="site-description" itemprop="description">苟全性命于乱世</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">41</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">categories</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">43</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="sidebar-button animated">
+    <button><i class="fa fa-comment"></i>
+      Chat
+    </button>
+  </div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/shukangzhang" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;shukangzhang" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="/zhangshukang1993@hotmail.com" title="E-Mail → zhangshukang1993@hotmail.com" rel="noopener me"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://orcid.org/0009-0006-2476-9131" title="ORCID → https:&#x2F;&#x2F;orcid.org&#x2F;0009-0006-2476-9131" rel="noopener me" target="_blank"><i class="fab fa-orcid fa-fw"></i>ORCID</a>
+      </span>
+  </div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+        <div class="back-to-top animated" role="button" aria-label="Back to top">
+          <i class="fa fa-arrow-up"></i>
+          <span>0%</span>
+        </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          Links
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://example.com/" title="https:&#x2F;&#x2F;example.com" rel="noopener" target="_blank">Title</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+        <div class="pjax">
+        </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://shukangzhang.com/immich-gpu-acceleration.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Shukang Zhang">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Shukang's Blog">
+      <meta itemprop="description" content="苟全性命于乱世">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码 | Shukang's Blog">
+      <meta itemprop="description" content="记录我在 N5 Air 上配置 Radeon 780M 硬件转码，从 HLS 404 查到 OpenCL 初始化失败，再用 Vulkan、libplacebo 和 FFmpeg Wrapper 恢复 iPhone HDR 播放的过程。">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+      
+
+      <time title="Created: 2026-12-08 06:15:39 / Modified: 06:37:49" itemprop="dateCreated datePublished" datetime="2026-12-08T06:15:39+01:00">2026-12-08</time>
+    </span>
+
+  
+    <span class="post-meta-break"></span>
+    <span class="post-meta-item" title="Word count in article">
+      <span class="post-meta-item-icon">
+        <i class="far fa-file-lines"></i>
+      </span>
+      <span class="post-meta-item-text">Word count in article: </span>
+      <span>3.5k</span>
+    </span>
+    <span class="post-meta-item" title="Reading time">
+      <span class="post-meta-item-icon">
+        <i class="far fa-clock"></i>
+      </span>
+      <span class="post-meta-item-text">Reading time &asymp;</span>
+      <span>13 mins.</span>
+    </span>
+</div>
+
+            <div class="post-description">记录我在 N5 Air 上配置 Radeon 780M 硬件转码，从 HLS 404 查到 OpenCL 初始化失败，再用 Vulkan、libplacebo 和 FFmpeg Wrapper 恢复 iPhone HDR 播放的过程。</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>前两次折腾完 Immich 和 iCloudPD，N5 Air 已经能直接读 NAS
+上的照片和视频了。这次新加了一个全是视频的外部库，任务一跑起来，<code>docker stats</code>
+里的 Immich Server 就占了 <code>1044.18%</code> 的 CPU，飞牛的 GPU
+面板却还是 <code>0%</code>。我想把能交给 Radeon 780M
+的活交给它，再决定还有多少视频值得事先转码。</p>
+<p>VAAPI 很快就跑通了。真正费时间的是一类 iPhone HDR
+视频：首页鼠标放上去能预览，点进去却一直转圈。先怀疑旧转码副本，又查了浏览器请求和
+PostgreSQL。一直到边点播放边跟日志，才看见 FFmpeg 在 OpenCL
+滤镜处退出。最后我用镜像里已经有的 Vulkan 和 libplacebo
+接上了这段，原来打不开的那段 HDR 视频也能播了。</p>
+<span id="more"></span>
+<h2 id="先看飞牛有没有认出-780m">先看飞牛有没有认出 780M</h2>
+<p>当时用的是飞牛 fnOS、MINISFORUM N5 Air（Ryzen 7 255、Radeon 780M、16
+GB 内存）和手动部署的 Immich <code>v4.0.0-rc.0</code>。视频转码走
+<code>immich_server</code>，人脸识别和智能搜索这类推理走独立的机器学习容器。这篇只记录我跑过的视频链路。
+<a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/releases/tag/v4.0.0-rc.0">Immich
+v4.0.0-rc.0 发布说明</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line">lspci -nnk | grep -EA3 <span class="string">'VGA|Display|3D'</span></span><br><span class="line"><span class="built_in">ls</span> -l /dev/dri /dev/kfd</span><br><span class="line"><span class="built_in">uname</span> -r</span><br><span class="line">free -h</span><br><span class="line"><span class="built_in">df</span> -h /vol2</span><br><span class="line"><span class="built_in">command</span> -v vainfo</span><br><span class="line">getent group render video</span><br></pre></td></tr></tbody></table></figure>
+<p><code>lspci</code> 列出了
+<code>HawkPoint1 [1002:1900]</code>，显示正在使用
+<code>amdgpu</code>，内核是
+<code>6.18.18.c1274-trim</code>。<code>/dev/dri/card0</code>、<code>/dev/dri/renderD128</code>
+和 <code>/dev/kfd</code> 都在。宿主机已带
+<code>/usr/bin/vainfo</code>，<code>render</code> 和 <code>video</code>
+组的 GID 分别是 <code>105</code> 和 <code>44</code>。看到
+<code>/dev/kfd</code> 只说明有这个设备节点，到这里还没测过 ROCm。</p>
+<p>第一次 SSH 时还遇到了
+<code>Could not chdir to home directory …: No such file or directory</code>，所以登录后掉到了
+<code>/</code>。当时讨论的是先查用户的 home 路径和组，再用
+<code>install -d -m 700</code>
+创建目录并设对所有者。后来终端提示符回到了
+<code>~</code>，聊天里没有保留具体修复命令的执行回执。<code>pcilib</code>
+同时提示无法读取 <code>0000:00:08.3/label</code>，GPU 则在
+<code>c7:00.0</code>，后面的 VAAPI 测试照常通过。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> vainfo --display drm --device /dev/dri/renderD128</span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">Trying display: drm</span><br><span class="line">libva info: VA-API version 1.25.0</span><br><span class="line">libva info: Trying to open /usr/trim/lib/mediasrv/lib/dri/radeonsi_drv_video.so</span><br><span class="line">libva info: Found init function __vaDriverInit_1_25</span><br><span class="line">libva info: va_openDriver() returns 0</span><br><span class="line">vainfo: VA-API version: 1.25 (libva 2.25.0.pre1)</span><br><span class="line">vainfo: Driver version: Mesa Gallium driver 26.1.6 for AMD Radeon 780M Graphics (radeonsi, phoenix, ACO, DRM 3.64, 6.18.18.c1274-trim)</span><br><span class="line">vainfo: Supported profile and entrypoints</span><br><span class="line">      VAProfileH264ConstrainedBaseline: VAEntrypointVLD</span><br><span class="line">      VAProfileH264ConstrainedBaseline: VAEntrypointEncSlice</span><br><span class="line">      VAProfileH264Main               : VAEntrypointVLD</span><br><span class="line">      VAProfileH264Main               : VAEntrypointEncSlice</span><br><span class="line">      VAProfileH264High               : VAEntrypointVLD</span><br><span class="line">      VAProfileH264High               : VAEntrypointEncSlice</span><br><span class="line">      VAProfileHEVCMain               : VAEntrypointVLD</span><br><span class="line">      VAProfileHEVCMain               : VAEntrypointEncSlice</span><br><span class="line">      VAProfileHEVCMain10             : VAEntrypointVLD</span><br><span class="line">      VAProfileHEVCMain10             : VAEntrypointEncSlice</span><br><span class="line">      VAProfileJPEGBaseline           : VAEntrypointVLD</span><br><span class="line">      VAProfileVP9Profile0            : VAEntrypointVLD</span><br><span class="line">      VAProfileVP9Profile2            : VAEntrypointVLD</span><br><span class="line">      VAProfileAV1Profile0            : VAEntrypointVLD</span><br><span class="line">      VAProfileAV1Profile0            : VAEntrypointEncSlice</span><br><span class="line">      VAProfileNone                   : VAEntrypointVideoProc</span><br></pre></td></tr></tbody></table></figure>
+<p><code>VAEntrypointVLD</code>
+是解码入口，<code>VAEntrypointEncSlice</code>
+是编码入口。这份回显里，H.264、HEVC Main / Main 10 和 AV1
+都列了编解码入口，VP9 只列了解码。容器里是否能用，还要进容器单独试。</p>
+<h2 id="给-immich-server-接上-devdri">给 Immich Server 接上
+/dev/dri</h2>
+<p>一开始我以为 CPU 忙着扫描照片。打开任务页才发现，当时转码任务是
+<code>1</code> 个进行中、<code>493</code> 个待处理，而机器学习容器的 CPU
+只有 <code>0.25%</code>。16 个逻辑线程的机器上，Docker 的
+<code>1044.18%</code> 约等于 10.44
+个线程满载。我先暂停转码队列，保留积压的任务，再把设备加到
+<code>immich-server</code>。改完用
+<code>diff -u docker-compose.yml.bak docker-compose.yml</code>
+检查，实际改动只有这两行。</p>
+<figure class="highlight diff"><table><tbody><tr><td class="code"><pre><span class="line"><span class="addition">+    devices:</span></span><br><span class="line"><span class="addition">+      - /dev/dri:/dev/dri</span></span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose up -d --no-deps immich-server</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">ls</span> -l /dev/dri</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -hide_banner -vaapi_device /dev/dri/renderD128 -f lavfi -i testsrc2=size=1920x1080:rate=30 -vf <span class="string">'format=nv12,hwupload'</span> -c:v h264_vaapi -t 5 -f null -</span><br></pre></td></tr></tbody></table></figure>
+<p>这里的 <code>immich-server</code> 是 Compose
+服务名，<code>immich_server</code> 是容器名。<code>--no-deps</code>
+让这次更新只处理 Server，数据库和 Redis 继续运行。重建回显
+<code>Container immich_server Started</code>，容器也列出了
+<code>card0</code> 和 <code>renderD128</code>。测试用 FFmpeg
+自带的图案生成器，送进 H.264 硬件编码，输出丢给 <code>null</code>。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">Stream #0:0 -&gt; #0:0 (wrapped_avframe (native) -&gt; h264 (h264_vaapi))</span><br><span class="line">frame=  150 fps=0.0 q=-0.0 Lsize=N/A time=00:00:04.96 bitrate=N/A speed=11.2x elapsed=0:00:00.44</span><br></pre></td></tr></tbody></table></figure>
+<p>这一步确认了容器能用
+<code>h264_vaapi</code>。输入是生成的测试图案，<code>11.2x</code>
+只对应这条 1080p / 30 的编码命令。</p>
+<h2 id="我最后选了禁用预转码把实时转码打开">我最后选了禁用预转码，把实时转码打开</h2>
+<p>原本考虑分几轮测试，先留着 H.264 和 AAC。我手头的 iPhone、iPad 和
+Windows 设备都比较新，也打算定期更新设备，这次就直接启用 VAAPI
+硬件编码和解码，优先保留 AV1 和 HEVC 的选项。中文界面里的「视频加速
+API」就是 VAAPI。保存时确认了下面这些值。</p>
+<table>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr>
+<th>位置</th>
+<th>当时的选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后台转码策略</td>
+<td>不转码任何视频，保留原始文件</td>
+</tr>
+<tr>
+<td>支持的视频编码</td>
+<td>H.264、HEVC、VP9、AV1</td>
+</tr>
+<tr>
+<td>普通转码参数</td>
+<td>AV1、Opus、1080p、CRF 28、<code>medium</code>、最高码率 0</td>
+</tr>
+<tr>
+<td>硬件设置</td>
+<td>VAAPI、启用硬件解码、恒定质量模式 Auto、首选设备
+<code>/dev/dri/renderD128</code></td>
+</tr>
+<tr>
+<td>实时转码</td>
+<td>开启，允许 H.264、HEVC、AV1</td>
+</tr>
+<tr>
+<td>实时分辨率</td>
+<td>480p、720p、1080p、1440p、2160p</td>
+</tr>
+</tbody>
+</table>
+<p>普通转码页面上的 <code>CRF 28</code> 和 <code>1080p</code>
+是当时保存的值。实时 HLS
+的档位有自己的参数，后面确实在日志里看到了不同的目标码率。关闭后台预转码后，我点了「继续」，当时还有
+<code>473</code>
+个待处理任务，队列很快归零。结合已保存的策略，最合理的解释是排队任务被新策略跳过了，队列计数本身只说明任务不再积压。</p>
+<h2 id="首页预览能动详情页却一直转圈">首页预览能动，详情页却一直转圈</h2>
+<p>故障出现后，播放器能列出 480p 到
+2160p，实际画面却出不来。我先想是不是刚才的设置没保存，或者浏览器不支持
+AV1。再试了刷新、无痕窗口重新登录，问题仍在。新设置生效后继续导入的一些视频能播，也能切画质，飞牛面板上的
+GPU 占用很快冲到 <code>100%</code>。转圈的那批则一直显示
+<code>0%</code>。</p>
+<figure>
+<img src="/immich-gpu-acceleration/02-playback-quality.png" alt="故障时播放器仍列出 480p 到 2160p">
+<figcaption aria-hidden="true">故障时播放器仍列出 480p 到
+2160p</figcaption>
+</figure>
+<p>我一度按「新旧视频」来划分问题。前几天下载的 iCloud 视频，以及 iPhone
+videos 目录里早先转码过的约 200
+段视频，都出现了同样的现象。刷新元数据、刷新已编码的视频，再刷新网页，都没能让失败的视频恢复。任务页点「全部」时短暂显示
+1 个进行中，然后归零。进入容器看目录，发现那里占用
+<code>269M</code>，扫描只数到一个 <code>.mp4</code>。这个计数只覆盖
+MP4，目录还可能有 HLS
+分片等其他内容，无法由此判断某个视频以前有没有生成过副本。</p>
+<figure>
+<img src="/immich-gpu-acceleration/01-transcode-queue.png" alt="刷新队列时短暂显示 1 个进行中">
+<figcaption aria-hidden="true">刷新队列时短暂显示 1
+个进行中</figcaption>
+</figure>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">du</span> -sh /data/encoded-video</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server find /data/encoded-video -<span class="built_in">type</span> f -iname <span class="string">'*.mp4'</span> | <span class="built_in">wc</span> -l</span><br><span class="line"><span class="built_in">sudo</span> docker logs --since 3m immich_server</span><br><span class="line"><span class="built_in">sudo</span> docker top immich_server -eo pid,pcpu,args | grep ffmpeg</span><br></pre></td></tr></tbody></table></figure>
+<p>前两条分别返回 <code>269M    /data/encoded-video</code> 和
+<code>1</code>。后两条当时没有可用输出。FFmpeg
+如果启动后很快就退出，事后查进程很容易错过。</p>
+<h2 id="从-edge-的-m3u8-请求查到-postgresql">从 Edge 的 m3u8 请求查到
+PostgreSQL</h2>
+<p>在 Edge DevTools 切到 <strong>Network</strong>，过滤框填
+<code>m3u8</code>，打开失败的视频再点播放。<code>main.m3u8</code> 返回
+200，最早有一个 <code>playlist.m3u8</code> 请求也返回
+200，后续部分子播放列表很快返回 404。点开失败请求的
+<strong>Response</strong>，拿到了下面这条消息。</p>
+<figure class="highlight json"><table><tbody><tr><td class="code"><pre><span class="line"><span class="punctuation">{</span><span class="attr">"message"</span><span class="punctuation">:</span><span class="string">"Asset not found or metadata not yet ready for streaming"</span><span class="punctuation">}</span></span><br></pre></td></tr></tbody></table></figure>
+<figure>
+<img src="/immich-gpu-acceleration/03-hls-404.png" alt="Edge DevTools 捕捉到 HLS 子播放列表返回 404，地址和标识已遮蔽">
+<figcaption aria-hidden="true">Edge DevTools 捕捉到 HLS 子播放列表返回
+404，地址和标识已遮蔽</figcaption>
+</figure>
+<p>我顺着当时运行的 RC0 源码看 HLS
+请求和转码会话。子播放列表查询会把资产、EXIF、视频流、关键帧和未过期的实时会话关联起来。取不到完整记录时，服务就返回这条
+404。为了缩小范围，我从 DevTools 取出其中一段失败视频的资产 UUID，在
+PostgreSQL 里用 <code>LEFT JOIN</code> 查它的三类元数据。下面保留实测
+SQL，示例 UUID 要换成自己的。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/services/hls.service.ts">RC0
+HLS 服务</a> · <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/repositories/video-stream.repository.ts">视频流仓库</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> -i immich_postgres sh -c <span class="string">'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'</span> &lt;&lt;<span class="string">'SQL'</span></span><br><span class="line">SELECT</span><br><span class="line">    a.id,</span><br><span class="line">    a.<span class="string">"originalPath"</span>,</span><br><span class="line">    ae.<span class="string">"assetId"</span> IS NOT NULL AS has_exif,</span><br><span class="line">    av.<span class="string">"assetId"</span> IS NOT NULL AS has_video,</span><br><span class="line">    ak.<span class="string">"assetId"</span> IS NOT NULL AS has_keyframe</span><br><span class="line">FROM asset a</span><br><span class="line">LEFT JOIN asset_exif ae ON ae.<span class="string">"assetId"</span> = a.id</span><br><span class="line">LEFT JOIN asset_video av ON av.<span class="string">"assetId"</span> = a.id</span><br><span class="line">LEFT JOIN asset_keyframe ak ON ak.<span class="string">"assetId"</span> = a.id</span><br><span class="line">WHERE a.id = <span class="string">'00000000-0000-0000-0000-000000000000'</span>;</span><br><span class="line">SQL</span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">id                  |             originalPath             | has_exif | has_video | has_keyframe</span><br><span class="line">--------------------------------------+--------------------------------------+----------+-----------+--------------</span><br><span class="line"> [uuid] | /external/iPhone-videos/SAMPLE.MOV | t        | t         | t</span><br><span class="line">(1 row)</span><br></pre></td></tr></tbody></table></figure>
+<p>这里查的是 iPhone videos 外部库中的一段片子。<code>t / t / t</code>
+说明这条记录的 EXIF、视频流和关键帧索引都存在。后面的实时日志来自另一段
+iCloud 视频，所以这条 SQL
+只能回答前一个样本的元数据问题。也没有执行数据库写入。</p>
+<h2 id="实时跟日志终于看见-opencl-报错">实时跟日志，终于看见 OpenCL
+报错</h2>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker logs -f --since 10s immich_server</span><br></pre></td></tr></tbody></table></figure>
+<p>这次让 SSH 持续跟日志，然后回浏览器重新打开那段 iCloud 视频。Immich
+生成了 AV1 VAAPI 与 Opus 的 HLS 命令，还在 <code>-vf</code> 里加了
+<code>hwmap=derive_device=opencl</code> 和
+<code>tonemap_opencl</code>。FFmpeg 跑到派生 OpenCL 设备就失败，HLS
+没写出包。以下摘录保留实际参数和报错，素材路径、会话标识等作了脱敏替换。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">[Nest] 7  - 12/08/2026, 5:55:53 AM     LOG [Microservices:TranscodingService] Starting HLS transcode for asset [uuid] variant 0 with command: ffmpeg -hwaccel vaapi -hwaccel_output_format vaapi -noautorotate -hwaccel_device /dev/dri/renderD128 -threads 1 -nostdin -nostats -i /external/icloud/2026/HDR_SAMPLE.MOV -c:v av1_vaapi -c:a libopus -map 0:0 -map_metadata -1 -map 0:1 -ac 2 -g 60 -keyint_min 60 -compression_level 4 -b:v 690k -maxrate 1000k -minrate 345k -rc_mode 3 -idr_interval 0 -copyts -r 332400/11080 -avoid_negative_ts disabled -f hls -hls_time 2 -hls_list_size 0 -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 -hls_segment_options movflags=+frag_discont -hls_flags temp_file -hls_segment_filename /data/encoded-video/[owner]/[shard]/[session]/0/seg_%d.m4s -start_number 0 -vf scale_vaapi=-2:480:mode=hq,hwmap=derive_device=opencl,tonemap_opencl=desat=0:format=nv12:matrix=bt709:primaries=bt709:transfer=bt709:range=pc:tonemap=hable:tonemap_mode=lum:peak=100,hwmap=derive_device=vaapi:reverse=1,format=vaapi /data/encoded-video/[owner]/[shard]/[session]/0/playlist.m3u8</span><br><span class="line">[Nest] 7  - 12/08/2026, 5:55:53 AM   ERROR [Microservices:TranscodingService] FFmpeg exited with code 237 for variant 0 asset [uuid]</span><br><span class="line">  Stream #0:0 -&gt; #0:0 (hevc (native) -&gt; av1 (av1_vaapi))</span><br><span class="line">  Stream #0:1 -&gt; #0:1 (aac (native) -&gt; opus (libopus))</span><br><span class="line">[OpenCL @ 0x57257ed0b80] Failed to get number of OpenCL platforms: -1001.</span><br><span class="line">[Parsed_hwmap_1 @ 0x57257ed0340] Failed to created derived device context: -19.</span><br><span class="line">[Parsed_hwmap_1 @ 0x57257ed0340] Failed to configure output pad on Parsed_hwmap_1</span><br><span class="line">[vf#0:0 @ 0x57250b48d40] Error reinitializing filters!</span><br><span class="line">[vf#0:0 @ 0x57250b48d40] Task finished with error code: -19 (No such device)</span><br><span class="line">[out#0/hls @ 0x57250579e80] Nothing was written into output file, because at least one of its streams received no packets.</span><br><span class="line">frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.01</span><br><span class="line">Conversion failed!</span><br></pre></td></tr></tbody></table></figure>
+<p>素材是 iPhone Dolby Vision Profile 8（兼容 ID 4，HLG），HEVC Main
+10、BT.2020、1920×1080、约 30 fps。日志里的备用 <code>apac</code>
+音轨也有识别提示，但实际映射的是视频流 <code>0:0</code> 和 AAC 音轨
+<code>0:1</code>，明确的致命错误出在视频的 OpenCL
+滤镜上。退出处理会结束失败会话，和当时后续播放列表报 404
+的现象对得上。之前观察到的「旧视频更容易失败」，现在只能当作相关性。那批视频里含有更多需要
+HDR 色调映射的素材是一个解释，聊天里没逐个验证。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/services/transcoding.service.ts#L238-L315">RC0
+转码进程及失败处理</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">ls</span> -la /etc/OpenCL/vendors</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -hide_banner -init_hw_device opencl -f lavfi -i nullsrc -t 1 -f null -</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -hide_banner -init_hw_device vulkan -f lavfi -i nullsrc -t 1 -f null -</span><br></pre></td></tr></tbody></table></figure>
+<p><code>/etc/OpenCL/vendors</code> 只有 <code>intel.icd</code> 和
+<code>intel_legacy1.icd</code>。单独初始化 OpenCL 也报
+<code>-1001</code> 和 <code>Device creation failed: -19</code>。Vulkan
+的空画面测试则跑完了 25 帧。但 Vulkan
+还能走软件渲染，要再看它究竟选了哪块设备。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -hide_banner -v verbose -init_hw_device vulkan:RADV -f lavfi -i nullsrc -t 1 -f null -</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -hide_banner -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128 -init_hw_device vulkan=vk@va -f lavfi -i nullsrc -t 1 -f null -</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">cat</span> /etc/os-release</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server apt-cache policy mesa-opencl-icd</span><br></pre></td></tr></tbody></table></figure>
+<p>两条命令都选到了
+<code>AMD Radeon 780M Graphics (RADV PHOENIX)</code>，第二条还验证了从
+VAAPI 派生 Vulkan 设备。容器报告 Debian
+13（trixie），<code>apt-cache policy</code> 没有输出，这次没有刷新 APT
+索引验证原因。Mesa Rusticl 或独立的 ROCm OpenCL runtime
+当时都讨论过，即使能初始化 OpenCL，和 VAAPI
+的帧互操作仍需实测。换机器学习容器也不会给 <code>immich_server</code>
+自动添加运行库。最后决定先用已经能初始化的 Vulkan。 <a target="_blank" rel="noopener" href="https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/amd/">Jellyfin
+的 AMD 硬件加速说明</a></p>
+<p>Immich 社区也有人用同一型号核显试过这条路线。对方用 60 秒的 iPhone
+HDR 片段做 720p H.264，报告 CPU 累计时间从 59.8 秒降到 3.8
+秒，实际耗时从 7.0 秒降到 6.5 秒。这组数字属于对方的测试。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/discussions/16895">Immich
+Discussion #16895</a> · <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/issues/28932">相近报告
+#28932</a> · <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/issues/30860">HLS 失败报告
+#30860</a></p>
+<h2 id="用同一段-iphone-hdr-视频跑通-vulkan">用同一段 iPhone HDR
+视频跑通 Vulkan</h2>
+<p>先拿刚才失败的那段片子手动试。VAAPI 解码后，把帧映射到 Vulkan，用
+libplacebo 执行 Hable 色调映射，再映射回 VAAPI，输出 NV12 交给
+<code>av1_vaapi</code>。两侧都保留了社区示例里的
+<code>scale_vulkan</code>。下面是实际测试命令，输入文件名作了替换。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg \</span><br><span class="line">  -hide_banner \</span><br><span class="line">  -init_hw_device vaapi=va:/dev/dri/renderD128 \</span><br><span class="line">  -init_hw_device vulkan=vk@va \</span><br><span class="line">  -filter_hw_device vk \</span><br><span class="line">  -hwaccel vaapi \</span><br><span class="line">  -hwaccel_output_format vaapi \</span><br><span class="line">  -noautorotate \</span><br><span class="line">  -i /external/icloud/2026/HDR_SAMPLE.MOV \</span><br><span class="line">  -map 0:v:0 -an \</span><br><span class="line">  -vf <span class="string">'hwmap=derive_device=vulkan,format=vulkan,scale_vulkan,libplacebo=upscaler=none:downscaler=none:format=bgra:tonemapping=hable:peak_detect=0:color_primaries=bt709:color_trc=bt709:colorspace=bt709,format=vulkan,scale_vulkan,hwmap=derive_device=vaapi,format=vaapi,scale_vaapi=format=nv12'</span> \</span><br><span class="line">  -c:v av1_vaapi \</span><br><span class="line">  -t 10 \</span><br><span class="line">  -f null -</span><br></pre></td></tr></tbody></table></figure>
+<p><code>-map 0:v:0 -an</code> 只测试视频，<code>-t 10 -f null -</code>
+只处理 10 秒并丢弃输出。这次得到 AV1
+Main、<code>nv12(tv, bt709, progressive)</code>。<code>tv</code>
+表示有限范围，原 OpenCL 滤镜请求的是
+<code>range=pc</code>。画面可播放之后，仍可以用更多素材检查亮度、色彩和旋转。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0x55ff7994d800] Could not find codec parameters for stream 2 (Audio: none (apac / 0x63617061), 48000 Hz, 4 channels, 383 kb/s): unknown codec</span><br><span class="line">[av1_vaapi @ 0x55ff7990b300] No quality level set; using default (25).</span><br><span class="line">  Stream #0:0(und): Video: av1 (Main), nv12(tv, bt709, progressive), 1920x1080, q=2-31, 30 fps, 30 tbn (default)</span><br><span class="line">frame=  300 fps=152 q=-0.0 Lsize=N/A time=00:00:10.00 bitrate=N/A speed=5.08x elapsed=0:00:01.96</span><br></pre></td></tr></tbody></table></figure>
+<p>这次的 <code>152 fps</code>、<code>5.08x</code> 和
+<code>1.96 s</code> 都来自这条 1080p、无音频、无磁盘输出的手动命令。真实
+HLS 还会处理音频、切分片和服务请求，数值不能直接当成 4K
+或多人播放的性能。</p>
+<h2 id="用一个-wrapper-接上-immich-的-hls">用一个 Wrapper 接上 Immich 的
+HLS</h2>
+<p>手动命令能跑，接下来要让 Immich 调到这条滤镜链。RC0
+的转码服务先打印生成的参数，再用 <code>spawn('ffmpeg', args, ...)</code>
+启动进程。我查了容器里的 <code>PATH</code>、当前入口和符号链接，发现
+<code>/usr/local/bin</code> 排在 <code>/usr/bin</code>
+前面。于是把自己的脚本挂到前一个目录，保留镜像原来的
+<code>/usr/bin/ffmpeg</code>，脚本用绝对路径调用 Jellyfin FFmpeg。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/blob/v4.0.0-rc.0/server/src/services/transcoding.service.ts#L238-L242">RC0
+调用 FFmpeg 的位置</a></p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line">$ <span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">which</span> ffmpeg</span><br><span class="line">/usr/bin/ffmpeg</span><br><span class="line">$ <span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">readlink</span> -f <span class="string">"<span class="subst">$(sudo docker exec immich_server which ffmpeg)</span>"</span></span><br><span class="line">/usr/lib/jellyfin-ffmpeg/ffmpeg</span><br><span class="line">$ <span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">printenv</span> PATH</span><br><span class="line">/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/src/app/server/bin</span><br></pre></td></tr></tbody></table></figure>
+<p>在 <code>/vol2/compose/immich</code> 用
+<code>sudo vim ffmpeg-wrapper.sh</code>
+创建文件。下面是当时使用的完整脚本。它检查 VAAPI、指定的渲染设备和
+<code>-vf</code> 中的完整 OpenCL
+滤镜子串，保留滤镜前面的缩放参数。只有匹配命令才会替换滤镜、初始化两个设备并向标准错误写入标记，其余调用按原参数传给镜像里的
+FFmpeg。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="meta">#!/bin/bash</span></span><br><span class="line"></span><br><span class="line">REAL_FFMPEG=/usr/lib/jellyfin-ffmpeg/ffmpeg</span><br><span class="line"></span><br><span class="line">OLD=<span class="string">'hwmap=derive_device=opencl,tonemap_opencl=desat=0:format=nv12:matrix=bt709:primaries=bt709:transfer=bt709:range=pc:tonemap=hable:tonemap_mode=lum:peak=100,hwmap=derive_device=vaapi:reverse=1,format=vaapi'</span></span><br><span class="line"></span><br><span class="line">NEW=<span class="string">'hwmap=derive_device=vulkan,format=vulkan,scale_vulkan,libplacebo=upscaler=none:downscaler=none:format=bgra:tonemapping=hable:peak_detect=0:color_primaries=bt709:color_trc=bt709:colorspace=bt709,format=vulkan,scale_vulkan,hwmap=derive_device=vaapi,format=vaapi,scale_vaapi=format=nv12'</span></span><br><span class="line"></span><br><span class="line">args=(<span class="string">"<span class="variable">$@</span>"</span>)</span><br><span class="line">modified=0</span><br><span class="line">device_index=-1</span><br><span class="line">vaapi=0</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> ((i=<span class="number">0</span>; i&lt;<span class="variable">${#args[@]}</span>-<span class="number">1</span>; i++)); <span class="keyword">do</span></span><br><span class="line">    <span class="keyword">case</span> <span class="string">"<span class="variable">${args[i]}</span>"</span> <span class="keyword">in</span></span><br><span class="line">        -hwaccel)</span><br><span class="line">            <span class="keyword">if</span> [[ <span class="string">"<span class="variable">${args[i+1]}</span>"</span> == <span class="string">"vaapi"</span> ]]; <span class="keyword">then</span></span><br><span class="line">                vaapi=1</span><br><span class="line">            <span class="keyword">fi</span></span><br><span class="line">            ;;</span><br><span class="line">        -hwaccel_device)</span><br><span class="line">            <span class="keyword">if</span> [[ <span class="string">"<span class="variable">${args[i+1]}</span>"</span> == <span class="string">"/dev/dri/renderD128"</span> ]]; <span class="keyword">then</span></span><br><span class="line">                device_index=$((i+<span class="number">1</span>))</span><br><span class="line">            <span class="keyword">fi</span></span><br><span class="line">            ;;</span><br><span class="line">    <span class="keyword">esac</span></span><br><span class="line"><span class="keyword">done</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> [[ <span class="string">"<span class="variable">$vaapi</span>"</span> == 1 &amp;&amp; <span class="string">"<span class="variable">$device_index</span>"</span> != -1 ]]; <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">for</span> ((i=<span class="number">1</span>; i&lt;<span class="variable">${#args[@]}</span>; i++)); <span class="keyword">do</span></span><br><span class="line">        <span class="keyword">if</span> [[ <span class="string">"<span class="variable">${args[i-1]}</span>"</span> == <span class="string">"-vf"</span> &amp;&amp; <span class="string">"<span class="variable">${args[i]}</span>"</span> == *<span class="string">"<span class="variable">$OLD</span>"</span>* ]]; <span class="keyword">then</span></span><br><span class="line">            args[i]=<span class="string">"<span class="variable">${args[i]/"$OLD"/"$NEW"}</span>"</span></span><br><span class="line">            modified=1</span><br><span class="line">        <span class="keyword">fi</span></span><br><span class="line">    <span class="keyword">done</span></span><br><span class="line"><span class="keyword">fi</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> [[ <span class="string">"<span class="variable">$modified</span>"</span> == 1 ]]; <span class="keyword">then</span></span><br><span class="line">    args[device_index]=va</span><br><span class="line"></span><br><span class="line">    <span class="built_in">echo</span> <span class="string">"[Immich Wrapper] OpenCL -&gt; Vulkan/libplacebo"</span> &gt;&amp;2</span><br><span class="line"></span><br><span class="line">    <span class="built_in">exec</span> <span class="string">"<span class="variable">$REAL_FFMPEG</span>"</span> \</span><br><span class="line">        -init_hw_device vaapi=va:/dev/dri/renderD128 \</span><br><span class="line">        -init_hw_device vulkan=vk@va \</span><br><span class="line">        -filter_hw_device vk \</span><br><span class="line">        <span class="string">"<span class="variable">${args[@]}</span>"</span></span><br><span class="line"><span class="keyword">fi</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">exec</span> <span class="string">"<span class="variable">$REAL_FFMPEG</span>"</span> <span class="string">"<span class="variable">$@</span>"</span></span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 755 ffmpeg-wrapper.sh</span><br><span class="line">bash -n ffmpeg-wrapper.sh</span><br><span class="line"><span class="built_in">ls</span> -l ffmpeg-wrapper.sh</span><br></pre></td></tr></tbody></table></figure>
+<p>语法检查通过，终端列出的脚本是
+<code>root:root</code>、<code>755</code>、<code>1555</code>
+字节。我另外留了
+<code>docker-compose.yml.pre-wrapper.bak</code>，用来和加入 VAAPI 之前的
+<code>docker-compose.yml.bak</code> 区分。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> -a docker-compose.yml docker-compose.yml.pre-wrapper.bak</span><br><span class="line"><span class="built_in">sudo</span> vim docker-compose.yml</span><br></pre></td></tr></tbody></table></figure>
+<p>先前看到 <code>Do not edit the next line</code>
+那句注释，我还担心外部库的挂载写错了。这句指的是下面的
+<code>${UPLOAD_LOCATION}:/data</code>，更换 Immich 管理的媒体目录应改
+<code>.env</code> 里的
+<code>UPLOAD_LOCATION</code>。五个外部库各自有单独的只读挂载。我把
+Wrapper 行放在这些挂载的末尾。 <a target="_blank" rel="noopener" href="https://docs.immich.app/guides/external-library/">Immich
+外部库挂载说明</a></p>
+<figure class="highlight yaml"><table><tbody><tr><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="string">./ffmpeg-wrapper.sh:/usr/local/bin/ffmpeg:ro</span></span><br></pre></td></tr></tbody></table></figure>
+<figure>
+<img src="/immich-gpu-acceleration/04-compose-wrapper.png" alt="Compose 中的 VAAPI 设备映射与 Wrapper 只读挂载，外部库路径已遮蔽">
+<figcaption aria-hidden="true"> Compose 中的 VAAPI 设备映射与 Wrapper
+只读挂载，外部库路径已遮蔽</figcaption>
+</figure>
+<p>保存后按下面的顺序检查并重建
+Server。聊天里保留了后两条入口检查的终端回显，以及随后播放时的日志。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose config -q</span><br><span class="line">diff -u docker-compose.yml.pre-wrapper.bak docker-compose.yml</span><br><span class="line"><span class="built_in">sudo</span> docker compose up -d --no-deps immich-server</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">which</span> ffmpeg</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server ffmpeg -version</span><br><span class="line"><span class="built_in">sudo</span> docker logs -f --since 10s immich_server</span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">$ sudo docker exec immich_server which ffmpeg</span><br><span class="line">/usr/local/bin/ffmpeg</span><br><span class="line">$ sudo docker exec immich_server ffmpeg -version</span><br><span class="line">ffmpeg version 8.1.3-Jellyfin Copyright (c) 2000-2026 the FFmpeg developers</span><br><span class="line">built with gcc 14 (Debian 14.2.0-19)</span><br><span class="line">configuration: --prefix=/usr/lib/jellyfin-ffmpeg --target-os=linux --extra-version=Jellyfin --disable-unstable --disable-doc --disable-ffplay --disable-static --disable-libxcb --disable-libxcb-shm --disable-libxcb-xfixes --disable-libxcb-shape --disable-xlib --disable-sdl2 --enable-lto=auto --enable-gpl --enable-version3 --enable-shared --enable-gmp --enable-gnutls --enable-chromaprint --enable-opencl --enable-libdrm --enable-libxml2 --enable-libass --enable-libfreetype --enable-libfribidi --enable-libfontconfig --enable-libharfbuzz --enable-libbluray --enable-libmp3lame --enable-libopus --enable-libtheora --enable-libvorbis --enable-libopenmpt --enable-libdav1d --enable-libsvtav1 --enable-libwebp --enable-libvpx --enable-libx264 --enable-libx265 --enable-libzvbi --enable-libzimg --enable-libfdk-aac --enable-libshaderc --enable-libplacebo --enable-vulkan --enable-vulkan-static --enable-vaapi --enable-ffnvcodec --enable-cuda --enable-cuda-llvm --enable-cuvid --enable-nvdec --enable-nvenc --arch=amd64 --enable-libvpl --enable-amf</span><br><span class="line">libavutil      60. 26.103 / 60. 26.103</span><br><span class="line">libavcodec     62. 28.103 / 62. 28.103</span><br><span class="line">libavformat    62. 12.103 / 62. 12.103</span><br><span class="line">libavdevice    62.  3.103 / 62.  3.103</span><br><span class="line">libavfilter    11. 14.103 / 11. 14.103</span><br><span class="line">libswscale      9.  5.103 /  9.  5.103</span><br><span class="line">libswresample   6.  3.103 /  6.  3.103</span><br><span class="line"></span><br><span class="line">Exiting with exit code 0</span><br></pre></td></tr></tbody></table></figure>
+<p>我重新打开了原来卡住的 iCloud HDR 视频，这次网页能播。日志连续记录了
+<code>variant 0</code> 和 <code>variant 6</code>，包括一条从约
+<code>1.983333 s</code> 开始的命令。这里仍然看得到
+<code>tonemap_opencl</code>，因为这一行出自 Immich 在 <code>spawn</code>
+<strong>之前</strong>打印的参数，实际替换发生在进程被启动后。成功的回显保留了路径和版本检查、两条
+HLS 启动日志以及我的播放确认。Wrapper
+的标准错误标记没有出现在这段成功回显里。</p>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">[Nest] 7  - 12/08/2026, 6:15:38 AM     LOG [Microservices:TranscodingService] Starting HLS transcode for asset [uuid] variant 0 with command: ffmpeg -hwaccel vaapi -hwaccel_output_format vaapi -noautorotate -hwaccel_device /dev/dri/renderD128 -threads 1 -nostdin -nostats -i /external/icloud/2026/HDR_SAMPLE.MOV -c:v av1_vaapi -c:a libopus -map 0:0 -map_metadata -1 -map 0:1 -ac 2 -g 60 -keyint_min 60 -compression_level 4 -b:v 690k -maxrate 1000k -minrate 345k -rc_mode 3 -idr_interval 0 -copyts -r 332400/11080 -avoid_negative_ts disabled -f hls -hls_time 2 -hls_list_size 0 -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 -hls_segment_options movflags=+frag_discont -hls_flags temp_file -hls_segment_filename /data/encoded-video/[owner]/[shard]/[session]/0/seg_%d.m4s -start_number 0 -vf scale_vaapi=-2:480:mode=hq,hwmap=derive_device=opencl,tonemap_opencl=desat=0:format=nv12:matrix=bt709:primaries=bt709:transfer=bt709:range=pc:tonemap=hable:tonemap_mode=lum:peak=100,hwmap=derive_device=vaapi:reverse=1,format=vaapi /data/encoded-video/[owner]/[shard]/[session]/0/playlist.m3u8</span><br></pre></td></tr></tbody></table></figure>
+<figure class="highlight text"><table><tbody><tr><td class="code"><pre><span class="line">[Nest] 7  - 12/08/2026, 6:15:39 AM     LOG [Microservices:TranscodingService] Starting HLS transcode for asset [uuid] variant 6 with command: ffmpeg -hwaccel vaapi -hwaccel_output_format vaapi -noautorotate -hwaccel_device /dev/dri/renderD128 -threads 1 -ss 1.9833333333333334 -nostdin -nostats -i /external/icloud/2026/HDR_SAMPLE.MOV -c:v av1_vaapi -c:a libopus -map 0:0 -map_metadata -1 -map 0:1 -ac 2 -g 60 -keyint_min 60 -compression_level 4 -b:v 2759k -maxrate 4000k -minrate 1379.5k -rc_mode 3 -idr_interval 0 -copyts -r 332400/11080 -avoid_negative_ts disabled -f hls -hls_time 2 -hls_list_size 0 -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 -hls_segment_options movflags=+frag_discont -hls_flags temp_file -hls_segment_filename /data/encoded-video/[owner]/[shard]/[session]/6/seg_%d.m4s -start_number 1 -vf hwmap=derive_device=opencl,tonemap_opencl=desat=0:format=nv12:matrix=bt709:primaries=bt709:transfer=bt709:range=pc:tonemap=hable:tonemap_mode=lum:peak=100,hwmap=derive_device=vaapi:reverse=1,format=vaapi /data/encoded-video/[owner]/[shard]/[session]/6/playlist.m3u8</span><br></pre></td></tr></tbody></table></figure>
+<h2 id="回退和升级时要看什么">回退和升级时要看什么</h2>
+<p>只回退这个 Wrapper 时，先从当前 Compose 的
+<code>immich-server.volumes</code> 中移除
+<code>./ffmpeg-wrapper.sh:/usr/local/bin/ffmpeg:ro</code>，再验证并重建
+Server。<code>pre-wrapper</code>
+备份可以用来比对当时改了哪一行。后来如果还有其他 Compose
+改动，用当前文件删这一行，免得覆盖后续配置。这是留给以后用的回退步骤，这次没有执行回退。</p>
+<figure class="highlight bash"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">sudo</span> docker compose config -q</span><br><span class="line"><span class="built_in">sudo</span> docker compose up -d --no-deps immich-server</span><br><span class="line"><span class="built_in">sudo</span> docker <span class="built_in">exec</span> immich_server <span class="built_in">which</span> ffmpeg</span><br></pre></td></tr></tbody></table></figure>
+<p>去掉挂载后，按当时的镜像布局，FFmpeg 应回到
+<code>/usr/bin/ffmpeg</code>。显卡的 <code>devices</code>
+映射可以保留。旧版在同一套 OpenCL 环境下仍可能复现 HDR
+问题。关闭硬件解码、走 CPU
+色调映射可以留作进一步排查的选项，当时没有实测这条回退路线。</p>
+<p>脚本在宿主机上，由 Compose
+挂进容器，换镜像时还会继续挂载。升级前我会先备份数据库、媒体与配置，读目标版本的迁移说明，再核对
+FFmpeg 入口、实际二进制路径、设备节点和 <code>-vf</code>。现在的匹配包含
+Hable、BT.709、<code>range=pc</code>
+等完整参数，只要上游改了字符串顺序、默认算法或设备参数，就可能直接透传回原滤镜。原聊里也提到了
+RC1，这次没有用它验证。以后若目标版本能原生处理这条 AMD Vulkan
+色调映射链，可以先撤 Wrapper，再拿同一段曾失败的 HDR 视频复测。 <a target="_blank" rel="noopener" href="https://github.com/immich-app/immich/releases/tag/v4.0.0-rc.1">Immich
+v4.0.0-rc.1 发布说明</a></p>
+<p>到这里，手动 1080p HDR → AV1
+测试和原来失败的网页播放都有了实测结果。这次没有为视频方案安装额外驱动或包，也没有重打镜像。4K
+高帧率、多设备同时播放、不同 HDR 格式和色彩还原都还没有逐项验证。ROCm
+机器学习加速留到另一次折腾。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+  <p class="ai-credit">本文根据我的实测记录与排障聊天，由 ChatGPT 协助整理。</p>
+
+          <div class="reward-container">
+  <div>Buy me a coffee</div>
+  <button>
+    Donate
+  </button>
+  <div class="post-reward">
+      <div>
+        <img src="/images/wechatpay.jpg" alt="Shukang Zhang WeChat Pay">
+        <span>WeChat Pay</span>
+      </div>
+      <div>
+        <img src="/images/alipay.jpg" alt="Shukang Zhang Alipay">
+        <span>Alipay</span>
+      </div>
+      <div>
+        <img src="/images/paypal.png" alt="Shukang Zhang PayPal">
+        <span>PayPal</span>
+      </div>
+
+  </div>
+</div>
+
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>Post author:  </strong>Shukang Zhang
+  </li>
+  <li class="post-copyright-link">
+      <strong>Post link: </strong>
+      <a href="https://shukangzhang.com/immich-gpu-acceleration.html" title="Immich GPU 加速实战：Radeon 780M 上的 VAAPI、Vulkan HDR 色调映射与 AV1 实时转码">https://shukangzhang.com/immich-gpu-acceleration.html</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>Copyright Notice:  </strong>All articles in this blog are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> unless stating additionally.
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/NAS/" rel="tag"><i class="fa fa-tag"></i> NAS</a>
+              <a href="/tags/fnOS/" rel="tag"><i class="fa fa-tag"></i> fnOS</a>
+              <a href="/tags/Immich/" rel="tag"><i class="fa fa-tag"></i> Immich</a>
+              <a href="/tags/Docker/" rel="tag"><i class="fa fa-tag"></i> Docker</a>
+              <a href="/tags/VAAPI/" rel="tag"><i class="fa fa-tag"></i> VAAPI</a>
+              <a href="/tags/Vulkan/" rel="tag"><i class="fa fa-tag"></i> Vulkan</a>
+          </div>
+
+        
+  <div class="social-like a2a_kit a2a_kit_size_32 a2a_default_style">
+    <a class="a2a_dd" target="_blank" rel="noopener" href="https://www.addtoany.com/share"></a>
+      <a class="a2a_button_facebook"></a>
+      <a class="a2a_button_twitter"></a>
+      <a class="a2a_button_telegram"></a>
+      <a class="a2a_button_wechat"></a>
+      <a class="a2a_button_qzone"></a>
+  </div>
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/deploy-icloudpd-and-immich-on-the-n5-air.html" rel="prev" title="在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片">
+                  <i class="fa fa-angle-left"></i> 在 N5 Air 上部署 iCloudPD，给 Immich 接上 iCloud 照片
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments gitalk-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2020.5.20 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Shukang Zhang</span>
+  </div>
+<div class="wordcount">
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-line"></i>
+    </span>
+    <span title="Word count total">31k</span>
+  </span>
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+    <span title="Reading time total">1:54</span>
+  </span>
+</div>
+  <div class="powered-by">Powered by <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.css" integrity="sha256-AJnUHL7dBv6PGaeyPQJcgQPDjt/Hn/PvYZde1iqfp8U=" crossorigin="anonymous">
+
+<script class="next-config" data-name="gitalk" type="application/json">{"enable":true,"github_id":"shukangzhang","repo":"pinglun","client_id":"595131d2425f3629ee3e","client_secret":"86b938ff4bd44687f7f5943856f6dcc1b60b626a","admin_user":"shukangzhang","distraction_free_mode":true,"proxy":"https://cors-anywhere.azm.workers.dev/https://github.com/login/oauth/access_token","language":null,"body":null,"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.min.js","integrity":"sha256-MVK9MGD/XJaGyIghSVrONSnoXoGh3IFxLw0zfvzpxR4="},"path_md5":"f4977d43f0baa2e3bb046256cc179528"}</script>
+<script src="/js/third-party/comments/gitalk.js" defer></script>
+
+</body>
+</html>
